@@ -105,7 +105,7 @@ ELAPSED_SEC=$((ELAPSED % 60))
 # =============================================================================
 echo ""
 echo -e "${GREEN}╔══════════════════════════════════════════════════════╗${NC}"
-echo -e "${GREEN}║         PAVITRA OS BUILD SUCCESSFUL! 🎉             ║${NC}"
+echo -e "${GREEN}║         PAVITRA OS BUILD SUCCESSFUL!                 ║${NC}"
 echo -e "${GREEN}╚══════════════════════════════════════════════════════╝${NC}"
 echo ""
 echo -e "  ISO File:    ${CYAN}$FINAL_ISO${NC}"
