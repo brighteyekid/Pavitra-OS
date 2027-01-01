@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — Pavitra OS</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap">
+  <style>
+    :root { color-scheme: dark; }
+    * { margin: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1.5rem;
+      background: #000; color: #e0e0e0;
+      font-family: "Space Mono", ui-monospace, monospace;
+      text-align: center; padding: 2rem;
+    }
+    h1 {
+      font-family: "Bebas Neue", sans-serif;
+      font-size: clamp(5rem, 22vw, 12rem); line-height: 0.9;
+      letter-spacing: 0.02em; color: #fff;
+    }
+    .sub { font-size: 0.95rem; letter-spacing: 0.08em; color: #8a8a8a; max-width: 40ch; }
+    .kernel { color: #cc0000; }
+    a {
+      color: #fff; text-decoration: none; border: 1px solid #333;
+      padding: 0.75rem 1.5rem; letter-spacing: 0.1em; font-size: 0.8rem;
+      text-transform: uppercase; transition: border-color 0.2s, background 0.2s;
+    }
+    a:hover, a:focus-visible { border-color: #fff; background: #fff; color: #000; outline: none; }
+  </style>
+</head>
+
+<body>
+  <h1>404</h1>
+  <p class="sub"><span class="kernel">[ FAILED ]</span> No such route mounted. The page you requested is not part of this image.</p>
+  <a href="/">Return to boot</a>
+</body>
+
+</html>

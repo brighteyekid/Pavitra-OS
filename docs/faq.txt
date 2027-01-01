@@ -123,7 +123,7 @@ A: Yes. Copy the scripts to your system and run them individually.
    Wine can be installed separately: sudo apt install wine
 
 Q: Where is the build log?
-A: /home/fox/Documents/OS/pavitra-os/build.log (on the build machine)
+A: pavitra-os/pavitra-build/build.log (in your clone, on the build machine)
    Darling build log: /var/log/pavitra-darling-build.log (inside the built OS)
 
 ================================================================================

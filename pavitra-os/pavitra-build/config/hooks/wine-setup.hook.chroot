@@ -4,7 +4,7 @@
 # Phase 3: Install and configure Wine, Winetricks, PlayOnLinux, and MIME types
 # This script runs inside the chroot during live-build
 # =============================================================================
-set -e
+set -euo pipefail
 set -x
 
 echo "=============================================="

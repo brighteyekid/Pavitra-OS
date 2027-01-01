@@ -1,4 +1,8 @@
-// Pavitra OS build: do not abort if a repository has no Release file.
-// This prevents Ubuntu live-build's injected security.ubuntu.com entry from
-// failing the build when building a Debian target on an Ubuntu host.
+// Pavitra OS build: fail the build on ANY apt update error.
+// "any" is apt's strictest mode — it aborts if a configured repository is
+// unsigned, has no Release file, or otherwise fails to verify, instead of
+// silently continuing with stale or untrusted indexes. Keep it strict so a
+// broken or injected repo (e.g. an Ubuntu security.ubuntu.com entry added by
+// a non-Debian build host) stops the build loudly rather than shipping an
+// image built against an unverified mirror.
 APT::Update::Error-Mode "any";

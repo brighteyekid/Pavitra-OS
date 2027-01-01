@@ -3,7 +3,7 @@
 # desktop-setup.hook.chroot — Pavitra OS Desktop Customization
 # Phase 7 & 8: XFCE4 theming, wallpaper, user, hostname, ufw, zram, etc.
 # =============================================================================
-set -e
+set -euo pipefail
 set -x
 
 echo "=============================================="
@@ -296,7 +296,7 @@ echo "pavitra:pavitra" | chpasswd
 usermod -aG sudo,audio,video,plugdev,netdev pavitra 2>/dev/null || true
 
 # Copy the XFCE4 skel configs to the pavitra user home
-cp -r /etc/skel/.config /home/pavitra/ 2>/dev/null || true
+cp -a /etc/skel/.config /home/pavitra/ 2>/dev/null || true
 chown -R pavitra:pavitra /home/pavitra/ 2>/dev/null || true
 
 # =============================================================================

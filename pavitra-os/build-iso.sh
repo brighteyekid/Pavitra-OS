@@ -5,7 +5,7 @@
 #   sudo bash build-iso.sh
 # Logs everything to build.log and prints SHA256 checksum of final ISO.
 # =============================================================================
-set -e
+set -euo pipefail
 set -x
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

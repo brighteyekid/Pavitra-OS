@@ -1,0 +1,59 @@
+name: Build ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version string for the artifact name"
+        default: "1.0"
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    name: live-build ISO (Debian 12)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:12
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install live-build toolchain
+        run: |
+          apt-get update
+          apt-get install -y live-build xorriso grub-pc-bin grub-efi-amd64-bin \
+            mtools dosfstools squashfs-tools ca-certificates debootstrap sudo
+
+      - name: Build ISO
+        working-directory: pavitra-os
+        env:
+          PAVITRA_VERSION: ${{ github.event.inputs.version || '1.0' }}
+        run: |
+          set -euo pipefail
+          # build-base.sh drives lb config/lb build for the chroot + binary tree.
+          ./build-base.sh
+          ./build-final-iso.sh
+
+      - name: Generate package manifest
+        working-directory: pavitra-os
+        run: |
+          if [ -d pavitra-build/chroot ]; then
+            dpkg-query -W -f='${Package} ${Version}\n' \
+              --admindir=pavitra-build/chroot/var/lib/dpkg > packages.manifest || true
+          fi
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist
+          cp pavitra-os/pavitra-os-*-amd64.iso dist/ 2>/dev/null || true
+          cp pavitra-os/SHA256SUMS dist/ 2>/dev/null || true
+          cp pavitra-os/packages.manifest dist/ 2>/dev/null || true
+          ls -la dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pavitra-os-iso
+          path: dist/
+          if-no-files-found: warn

@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  static:
+    name: static + unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck desktop-file-utils
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python tools
+        run: python3 -m pip install --upgrade pytest ruff
+
+      - name: Static + unit suite
+        run: bash tests/run-static.sh
+
+  website:
+    name: website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate static site
+        run: |
+          # The site is plain HTML/CSS/JS (no build step): assert entry files
+          # exist and the HTML parses.
+          test -f website/index.html
+          test -f website/style.css
+          test -f website/main.js
+          python3 -c "import html.parser as h; p=h.HTMLParser(); p.feed(open('website/index.html',encoding='utf-8').read()); print('index.html parsed OK')"

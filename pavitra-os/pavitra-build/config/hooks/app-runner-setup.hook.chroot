@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# =============================================================================
+# app-runner-setup.hook.chroot — Pavitra App Runner (GTK3) dependencies
+# Installs the GTK3/Python runtime for the unified drag-and-drop launcher that
+# config/includes.chroot places at /usr/local/bin/pavitra-app-runner.
+# =============================================================================
+set -euo pipefail
+
+echo "[app-runner] Installing Pavitra App Runner dependencies..."
+
+apt-get update -y
+# python3-gi + GTK3 typelib for the UI; gdebi for .deb; cage as the nested
+# Wayland compositor that hosts Waydroid under X11 (XFCE).
+apt-get install -y \
+    python3 \
+    python3-gi \
+    gir1.2-gtk-3.0 \
+    gdebi \
+    cage
+
+RUNNER=/usr/local/bin/pavitra-app-runner
+if [ ! -f "$RUNNER" ]; then
+    echo "[app-runner] ERROR: $RUNNER missing — includes.chroot overlay did not apply." >&2
+    exit 1
+fi
+chmod 0755 "$RUNNER"
+
+# Fail loudly if the launcher does not even parse inside the image.
+python3 -m py_compile "$RUNNER"
+# Self-test is headless and must pass for the image to be considered good.
+python3 "$RUNNER" --self-test
+
+update-desktop-database /usr/share/applications 2>/dev/null || true
+
+echo "[app-runner] Pavitra App Runner installed and self-tested."

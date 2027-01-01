@@ -5,7 +5,7 @@
 # WARNING: This hook takes a VERY LONG TIME (30-120 minutes) to complete
 # All output is logged to /var/log/pavitra-darling-build.log
 # =============================================================================
-set -e
+set -euo pipefail
 set -x
 
 LOG_FILE="/var/log/pavitra-darling-build.log"
@@ -118,6 +118,20 @@ else
 fi
 
 cd "$DARLING_SRC"
+
+# Reproducibility: Darling publishes no stable release tags, so an unpinned
+# clone tracks upstream HEAD and the resulting image is NOT reproducible.
+# Set DARLING_COMMIT=<sha> in the build environment to lock the source tree.
+if [ -n "${DARLING_COMMIT:-}" ]; then
+    echo "[darling] Pinning source to commit $DARLING_COMMIT"
+    git checkout --quiet "$DARLING_COMMIT" || {
+        echo "[darling] ERROR: commit $DARLING_COMMIT not found — skipping Darling build."
+        touch /var/lib/pavitra/darling-build-skipped
+        exit 0
+    }
+else
+    echo "[darling] WARNING: DARLING_COMMIT is unset — building upstream HEAD ($(git rev-parse --short HEAD 2>/dev/null || echo unknown)). This build is NOT reproducible."
+fi
 
 # Initialize and update all submodules (Darling has many nested submodules)
 echo "[darling] Initializing submodules (this may take a while)..."

@@ -1268,3 +1268,29 @@ html, body {
     cursor: auto !important;
   }
 }
+
+/* ============================================================ */
+/* REDUCED MOTION                                               */
+/* Honor the OS "reduce motion" setting: no smooth scroll, no   */
+/* decorative animation, native cursor, no boot splash.         */
+/* ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+html.reduce-motion, html.reduce-motion * {
+  cursor: auto !important;
+}
+
+html.reduce-motion #cursor,
+html.reduce-motion #bootsplash,
+html.reduce-motion #scroll-progress-track {
+  display: none !important;
+}

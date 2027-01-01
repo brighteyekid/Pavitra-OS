@@ -4,7 +4,7 @@
 # Phase 5: 32-bit ELF support, binfmt, Flatpak, AppImage
 # This script runs inside the chroot during live-build
 # =============================================================================
-set -e
+set -euo pipefail
 set -x
 
 echo "=============================================="
@@ -194,17 +194,19 @@ case "$DEB_PATH" in
         ;;
 esac
 
-# If running with a display, use gdebi-gtk for GUI installation
-if [ -n "$DISPLAY" ]; then
+# Resolve to an absolute path so a name like "-x.deb" can never be read as a flag.
+DEB_PATH="$(readlink -f -- "$DEB_PATH" 2>/dev/null || realpath -- "$DEB_PATH")"
+
+# If running with a display, use gdebi-gtk for GUI installation (handles Polkit itself).
+if [ -n "${DISPLAY:-}" ]; then
     exec gdebi-gtk "$DEB_PATH"
+elif command -v xfce4-terminal >/dev/null 2>&1; then
+    # Pass the path as an argument ($1), never interpolated into a shell string,
+    # so quotes or $(...) in the filename cannot inject commands. pkexec for auth.
+    exec xfce4-terminal --title="Install Debian package" \
+        -x bash -c 'pkexec gdebi "$1"; echo "Press Enter to close..."; read -r _' _ "$DEB_PATH"
 else
-    # Fall back to gdebi CLI in a terminal
-    if command -v xfce4-terminal &>/dev/null; then
-        exec xfce4-terminal --title="Install .deb: $(basename "$DEB_PATH")" \
-            -e "bash -c 'sudo gdebi \"$DEB_PATH\"; echo Press Enter to close...; read'"
-    else
-        exec sudo gdebi "$DEB_PATH"
-    fi
+    exec pkexec gdebi "$DEB_PATH"
 fi
 SCRIPT_EOF
 chmod +x /usr/local/bin/install-deb

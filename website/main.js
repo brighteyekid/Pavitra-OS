@@ -3,6 +3,15 @@
 // ============================================================
 gsap.registerPlugin(ScrollTrigger);
 
+// Respect the OS "reduce motion" setting: skip the boot splash, smooth scroll,
+// scroll-pinning and all decorative animation, and present the page statically.
+const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.toggle('reduce-motion', REDUCE);
+
+if (REDUCE) {
+  revealStatic();
+} else {
+
 const lenis = new Lenis({
   duration: 1.6,
   easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -571,3 +580,50 @@ ScrollTrigger.create({
     );
   }
 });
+
+} // end if (!REDUCE)
+
+// Reduced-motion fallback: reveal every element the scroll animations would
+// have brought in, show the terminal's final transcript, and keep the clock.
+function revealStatic() {
+  const splash = document.getElementById('bootsplash');
+  if (splash) splash.remove();
+
+  gsap.set([
+    '.reveal-line', '.reveal-fade', '.reveal-metric .metric-text',
+    '.reveal-section-label .section-label', '.boot-label', '#boot-label',
+    '.layer-card', '.arch-row', '.arch-annotation', '#acquire-headline',
+    '#acquire-buttons', '#phil-pure', '#phil-sovereign', '#phil-open', '#phil-unified'
+  ].join(','), { opacity: 1, x: 0, y: 0 });
+  gsap.set('.section-label-line', { width: 60 });
+  gsap.set('.metric-line-draw, .arch-row-line', { width: '100%' });
+  gsap.set('.line-draw', { scaleX: 1 });
+  gsap.set('.phil-connector--top, .phil-connector--bottom', { height: 56 });
+  gsap.set('.phil-connector--left, .phil-connector--right', { width: 56 });
+
+  const term = document.getElementById('terminal-output');
+  if (term) {
+    term.innerHTML = [
+      "root@pavitra:~$ pavitra --version",
+      "PAVITRA OS v1.0.0 — Debian 12 (Bookworm) x86_64",
+      "root@pavitra:~$ pavitra launch photoshop.exe",
+      "<span class='term-green'>[\u2713] Launching photoshop.exe</span>",
+      "root@pavitra:~$ pavitra launch garageband.app",
+      "<span class='term-green'>[\u2713] Launching garageband.app</span>",
+      "root@pavitra:~$ pavitra launch com.whatsapp.apk",
+      "<span class='term-green'>[\u2713] Launching com.whatsapp.apk</span>",
+      "root@pavitra:~$ "
+    ].map(l => `<div>${l}</div>`).join('');
+  }
+
+  const clockEl = document.getElementById('clock');
+  if (clockEl) {
+    const tick = () => {
+      const n = new Date();
+      clockEl.textContent = [n.getHours(), n.getMinutes(), n.getSeconds()]
+        .map(v => String(v).padStart(2, '0')).join(':');
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+}

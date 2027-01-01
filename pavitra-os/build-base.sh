@@ -3,7 +3,7 @@
 # build-base.sh — Pavitra OS Base System Construction
 # Phase 2: Configure and kick off live-build for the Debian base filesystem
 # =============================================================================
-set -e
+set -euo pipefail
 set -x
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

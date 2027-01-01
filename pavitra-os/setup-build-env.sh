@@ -3,7 +3,7 @@
 # setup-build-env.sh — Pavitra OS Build Environment Setup
 # Phase 1: Install all required host tools for building the ISO
 # =============================================================================
-set -e
+set -euo pipefail
 set -x
 
 # Color codes for readable output
@@ -132,7 +132,7 @@ install_packages() {
     FAILED_PACKAGES=()
 
     for pkg in "${REQUIRED_PACKAGES[@]}"; do
-        if dpkg -l "$pkg" 2>/dev/null | grep -q "^ii"; then
+        if [[ "$(dpkg-query -W -f='${db:Status-Status}' "$pkg" 2>/dev/null)" == "installed" ]]; then
             log_ok "  [already installed] $pkg"
         else
             log_info "  Installing: $pkg ..."

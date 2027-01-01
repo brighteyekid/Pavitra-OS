@@ -3,11 +3,13 @@
 # build-final-iso.sh — Build Pavitra OS ISO directly with xorriso
 # Bypasses grub-mkrescue entirely. Uses grub-mkstandalone + xorriso -iso-level 3
 # =============================================================================
-set -e
+set -euo pipefail
 
-BINARY=/home/fox/Documents/OS/pavitra-os/pavitra-build/binary
-OUTPUT=/home/fox/Documents/OS/pavitra-os/pavitra-os-1.0.iso
-GRUBCFG="$BINARY/boot/grub/grub.cfg"
+# Paths derive from the script location, so this works on any machine.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VERSION="${PAVITRA_VERSION:-1.0}"
+BINARY="${PAVITRA_BINARY:-$SCRIPT_DIR/pavitra-build/binary}"
+OUTPUT="${PAVITRA_OUTPUT:-$SCRIPT_DIR/pavitra-os-${VERSION}-amd64.iso}"
 
 GREEN='\033[0;32m'; CYAN='\033[0;36m'; RED='\033[0;31m'; NC='\033[0m'
 log_ok()   { echo -e "${GREEN}[OK]${NC}    $*"; }
@@ -31,7 +33,7 @@ fi
 # --- Step 1: Build GRUB BIOS boot image ---
 log_info "Step 1/3 — Building GRUB BIOS eltorito image..."
 TMPDIR=$(mktemp -d)
-trap "rm -rf $TMPDIR" EXIT
+trap 'rm -rf "$TMPDIR"' EXIT
 
 # grub-mkimage — embed the modules needed to boot a live Linux system:
 # biosdisk: BIOS disk access, iso9660: read ISO, normal: load grub.cfg,
@@ -92,16 +94,17 @@ fi
 log_info "Step 3/3 — Verifying ISO..."
 if [ -f "$OUTPUT" ]; then
     SIZE=$(du -sh "$OUTPUT" | cut -f1)
-    SHA=$(sha256sum "$OUTPUT" | cut -d' ' -f1)
+    # Emit deterministic verification artifacts next to the ISO.
+    ( cd "$(dirname "$OUTPUT")" && sha256sum "$(basename "$OUTPUT")" > SHA256SUMS )
+    SHA=$(cut -d' ' -f1 "$(dirname "$OUTPUT")/SHA256SUMS")
     log_ok "ISO built successfully!"
     echo ""
-    echo "  📀 $OUTPUT"
+    echo "  ISO:    $OUTPUT"
     echo "  Size:   $SIZE"
-    echo "  SHA256: $SHA"
+    echo "  SHA256: $SHA  (written to $(dirname "$OUTPUT")/SHA256SUMS)"
     echo ""
-    echo "  Test in QEMU:"
-    echo "  sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096M -smp 2 \\"
-    echo "      -cdrom $OUTPUT -boot d -vga virtio -display sdl"
+    echo "  Verify:  sha256sum -c SHA256SUMS"
+    echo "  Test:    ./scripts/test-qemu.sh --bios --cdrom $OUTPUT"
 else
     log_err "ISO not found — build failed"
     exit 1

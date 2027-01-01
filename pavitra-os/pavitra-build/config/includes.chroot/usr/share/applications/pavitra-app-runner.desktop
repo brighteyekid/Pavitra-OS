@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Pavitra App Runner
+Comment=Run Windows, macOS, Android, Linux, AppImage, and Debian apps
+Exec=pavitra-app-runner %F
+Icon=pavitra-os
+Terminal=false
+Categories=Utility;
+Keywords=exe;app;apk;deb;appimage;wine;darling;waydroid;
+StartupNotify=true

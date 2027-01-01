@@ -19,15 +19,34 @@
 
 ## What is Pavitra OS?
 
-Pavitra OS is a custom live operating system built on **Debian 12 Bookworm**. It ships four complete application ecosystems out of the box, letting you run virtually any software on a pure, open-source Linux foundation.
+Pavitra OS is a custom live operating system built on **Debian 12 Bookworm**. It ships multiple application runtimes out of the box so you can run software from several ecosystems on a pure, open-source Linux foundation. The **Pavitra App Runner** detects a file's real format from its magic bytes and hands it to the right runtime — drag-and-drop or `pavitra-app-runner <file>`.
 
-| Ecosystem | Runtime | How to Use |
-|---|---|---|
-| **Windows** `.exe` | Wine 9 | `run-windows-app program.exe` |
-| **macOS** `.app` | Darling | `run-macos-app App.app` |
-| **Debian** `.deb` | Native APT | `install-deb package.deb` |
-| **AppImage** | AppImage daemon | `appimage-run App.AppImage` |
-| **Linux ELF** | Native | `./binary` — 32-bit and 64-bit |
+| Ecosystem | Runtime | Status | CLI |
+|---|---|---|---|
+| **Linux ELF** (32/64-bit) | Native loader | Shipped | `./binary` |
+| **Debian** `.deb` | `gdebi` / APT | Shipped | `install-deb package.deb` |
+| **AppImage** | `binfmt` + FUSE | Shipped | `appimage-run App.AppImage` |
+| **Windows** `.exe` / `.msi` | Wine (winehq-stable) | Shipped | `run-windows-app program.exe` |
+| **macOS** `.app` / Mach-O | Darling (built from source) | Partial — CLI/Foundation workloads; no full GUI/Cocoa | `run-macos-app App.app` |
+| **Android** `.apk` | Waydroid (Wayland, run nested on X11) | Supported by App Runner; **not preinstalled** — run `sudo waydroid init` first | via App Runner |
+
+> Honest scope: Wine, `.deb`, AppImage and native ELF are installed and exercised by the build. Darling is compiled from source and covers a useful subset of macOS (no guarantee for closed Cocoa GUI apps). Waydroid is wired into the App Runner but is not shipped in the default image — the runner tells you exactly what to install when a `.apk` is dropped.
+
+## Architecture
+
+```
+            drag a file  ──▶  Pavitra App Runner (Python/GTK3)
+                                     │  classify by magic bytes, not extension
+                                     │  build an argv list (never a shell string)
+         ┌───────────┬───────────┬──┴────────┬───────────┬────────────┐
+         ▼           ▼           ▼            ▼           ▼            ▼
+      ELF 32/64    .deb       AppImage      .exe        .app        .apk
+      native     gdebi/APT   binfmt+FUSE    Wine       Darling     Waydroid
+         └───────────┴───────────┴───────────┴───────────┴────────────┘
+                                     │
+                           Debian 12 Bookworm base
+                    XFCE4 · LightDM · GRUB · systemd · PipeWire · UFW
+```
 
 ---
 
@@ -57,7 +76,15 @@ Pavitra OS is a custom live operating system built on **Debian 12 Bookworm**. It
 
 ## Building from Source
 
-> **Requirements:** Debian 12 host, `live-build`, `xorriso`, `grub-common`, `squashfs-tools`, `qemu` (for testing)
+**Host:** a Debian 12 (Bookworm) amd64 machine with ~30 GB free and `sudo`. Install the toolchain:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y live-build xorriso grub-pc-bin grub-efi-amd64-bin \
+    mtools dosfstools squashfs-tools debootstrap qemu-system-x86 ovmf
+```
+
+`qemu-system-x86` and `ovmf` are only needed for `scripts/test-qemu.sh`.
 
 ### 1. Set up the build environment
 
@@ -89,13 +116,35 @@ Patches Plymouth theme, LightDM greeter, `os-release`, wallpaper, and hostname i
 sudo bash pavitra-os/build-final-iso.sh
 ```
 
-Produces `pavitra-os/pavitra-os-1.0.iso` (~4.9GB).
+Produces `pavitra-os/pavitra-os-1.0-amd64.iso` (~4.9 GB) and a `SHA256SUMS` file beside it.
 
-### 5. Test in QEMU
+### 5. Verify the image
 
 ```bash
-sudo bash pavitra-os/test-in-qemu.sh
+cd pavitra-os && sha256sum -c SHA256SUMS
 ```
+
+### 6. Boot-test in QEMU
+
+```bash
+# Interactive window (BIOS by default, or --uefi):
+./scripts/test-qemu.sh --bios --cdrom pavitra-os/pavitra-os-1.0-amd64.iso
+
+# Headless pass/fail smoke test for CI / scripts:
+./scripts/test-qemu.sh --smoke-test --cdrom pavitra-os/pavitra-os-1.0-amd64.iso
+```
+
+KVM is used automatically when `/dev/kvm` is available, otherwise it falls back to
+software emulation. The ISO is booted read-only; nothing is written to it.
+
+## Testing the source (no build, no root)
+
+```bash
+bash tests/run-static.sh     # shellcheck, App Runner self-test + pytest,
+                             # desktop-file-validate, leak/insecure-pattern scan
+```
+
+This is what CI runs on every push and pull request.
 
 ---
 
@@ -108,19 +157,28 @@ Pavitra-OS/
 │   ├── pavitra-build/
 │   │   └── config/
 │   │       ├── hooks/             live-build chroot hooks
+│   │       │   ├── app-runner-setup.hook.chroot App Runner install + self-test
 │   │       │   ├── desktop-setup.hook.chroot   XFCE4, LightDM, user setup
-│   │       │   ├── wine-setup.hook.chroot       Wine 9 installation
+│   │       │   ├── wine-setup.hook.chroot       Wine installation
 │   │       │   ├── darling-setup.hook.chroot    macOS compat layer
-│   │       │   └── linux-compat.hook.chroot     AppImage, ELF compat
+│   │       │   └── linux-compat.hook.chroot     AppImage, ELF, .deb compat
 │   │       ├── package-lists/     APT package lists for live-build
 │   │       ├── archives/          Custom APT sources
-│   │       └── apt/               APT configuration
+│   │       ├── apt/               APT configuration
+│   │       └── includes.chroot/   Files overlaid into the image
+│   │           └── usr/local/bin/pavitra-app-runner   Format-detecting launcher
 │   ├── build-base.sh              Main live-build orchestrator
 │   ├── build-final-iso.sh         ISO generation (xorriso + grub-mkimage)
 │   ├── inject-branding.sh         Surgical squashfs branding injection
 │   ├── rebuild-iso-branded.sh     Lightweight ISO rebuild after branding
 │   ├── setup-build-env.sh         Host dependency installer
-│   └── test-in-qemu.sh            QEMU test runner
+│   └── test-in-qemu.sh            Wrapper → scripts/test-qemu.sh
+├── scripts/
+│   └── test-qemu.sh               QEMU boot / headless smoke-test harness
+├── tests/
+│   ├── run-static.sh              Static + unit suite (CI entrypoint)
+│   └── test_app_runner.py         App Runner pytest suite
+├── .github/workflows/             CI (static+unit) and ISO build
 ├── docs/                          End-user documentation
 │   ├── getting-started.txt
 │   ├── faq.txt
@@ -143,7 +201,10 @@ Pavitra-OS/
 | Username | `pavitra` |
 | Password | `pavitra` |
 
-> Change your password on first boot with `passwd`.
+> These are **live-session defaults** for a throwaway demo image, and the account
+> has passwordless `sudo`. Treat any running instance as untrusted until you
+> change the password (`passwd`) — and do so immediately if you install to disk or
+> expose the machine to a network.
 
 ---
 
@@ -168,7 +229,7 @@ Pavitra-OS/
 - **Kernel:** 6.1.0-48-amd64
 - **Desktop:** XFCE4
 - **Display Manager:** LightDM + GTK Greeter
-- **Boot:** BIOS/MBR via GRUB 2 (UEFI extension planned)
+- **Boot:** BIOS/MBR via GRUB 2 (hybrid ISO; UEFI bootable in QEMU via OVMF — `test-qemu.sh --uefi`)
 - **ISO Format:** ISO 9660 Level 3 (supports files >4GB)
 - **Compression:** xz (squashfs)
 - **Build Tool:** live-build (Debian)

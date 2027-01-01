@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Pavitra App Runner — one drag-and-drop launcher for five app formats.
+
+Classifies a dropped file by its magic bytes (not just its extension) and
+dispatches it to the right compatibility layer: Windows (.exe via Wine),
+macOS (.app via Darling), Android (.apk via Waydroid in a nested Wayland
+compositor), Linux ELF (32/64-bit), AppImage, and Debian packages (.deb).
+
+Security model:
+  * Every external program is run with subprocess and shell=False, argv lists
+    only — never a shell string — so a filename can never inject a command.
+  * Paths are resolved to absolute before dispatch, so a name like
+    ``--version.elf`` can never be read as a flag, and ``--`` terminators are
+    added where the tool supports them.
+  * file:// URIs are decoded strictly; non-file schemes and NUL bytes are
+    rejected; the resolved path must exist.
+
+The classifier, URI parser, and command builder are import-safe without GTK,
+so they can be unit-tested and run headless via ``--self-test`` / ``--check-env``.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+from dataclasses import dataclass
+from urllib.parse import unquote, urlparse
+
+# ── layers ──────────────────────────────────────────────────────────────────
+WINDOWS = "windows"
+MACOS = "macos"
+ANDROID = "android"
+ELF32 = "elf32"
+ELF64 = "elf64"
+APPIMAGE = "appimage"
+DEB = "deb"
+UNKNOWN = "unknown"
+
+HUMAN = {
+    WINDOWS: "Windows application (Wine)",
+    MACOS: "macOS application (Darling)",
+    ANDROID: "Android app (Waydroid)",
+    ELF32: "Linux program, 32-bit",
+    ELF64: "Linux program, 64-bit",
+    APPIMAGE: "AppImage",
+    DEB: "Debian package",
+    UNKNOWN: "unsupported file",
+}
+
+# Runtimes each layer needs, in preflight order. Alternatives are grouped.
+RUNTIMES: dict[str, list[list[str]]] = {
+    WINDOWS: [["wine"]],
+    MACOS: [["darling"]],
+    ANDROID: [["waydroid"], ["cage", "weston"]],
+    DEB: [["gdebi-gtk", "gdebi", "pkexec"]],
+    ELF32: [],
+    ELF64: [],
+    APPIMAGE: [],
+    UNKNOWN: [],
+}
+
+REMEDIATION = {
+    "wine": "Install Wine:  sudo apt install winehq-stable",
+    "darling": "Darling was not built into this image — see /usr/share/pavitra-os/docs/macos-compat.txt",
+    "waydroid": "Install Waydroid:  sudo apt install waydroid",
+    "cage": "Install a Wayland compositor:  sudo apt install cage   (or weston)",
+    "weston": "Install a Wayland compositor:  sudo apt install weston   (or cage)",
+    "gdebi-gtk": "Install GDebi:  sudo apt install gdebi",
+    "gdebi": "Install GDebi:  sudo apt install gdebi-core",
+    "pkexec": "Install Polkit:  sudo apt install policykit-1",
+}
+
+
+class AppRunnerError(Exception):
+    """A user-facing, non-crashing error (bad file, missing runtime, …)."""
+
+
+# ── URI / path parsing ──────────────────────────────────────────────────────
+def parse_drop_path(raw: str) -> str:
+    """Resolve one dropped item (a ``file://`` URI or a plain path) to an
+    absolute path, or raise AppRunnerError. Rejects other schemes and NUL."""
+    raw = raw.strip().strip("\r\n")
+    if not raw:
+        raise AppRunnerError("Empty path.")
+    if "\x00" in raw:
+        raise AppRunnerError("Path contains a NUL byte.")
+    if raw.startswith("file://"):
+        parsed = urlparse(raw)
+        if parsed.scheme != "file":
+            raise AppRunnerError(f"Unsupported URI scheme: {parsed.scheme!r}")
+        if parsed.netloc not in ("", "localhost"):
+            raise AppRunnerError(f"Remote file URIs are not allowed: {parsed.netloc!r}")
+        path = unquote(parsed.path)
+    elif "://" in raw.split("/", 1)[0]:
+        raise AppRunnerError("Only local files can be opened, not URLs.")
+    else:
+        path = raw
+    if "\x00" in path:
+        raise AppRunnerError("Path contains a NUL byte.")
+    path = os.path.abspath(os.path.expanduser(path))
+    if not os.path.exists(path):
+        raise AppRunnerError(f"File not found: {path}")
+    return path
+
+
+# ── magic-byte classification ───────────────────────────────────────────────
+_MACHO_MAGICS = {
+    b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe",  # 32-bit
+    b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe",  # 64-bit
+    b"\xca\xfe\xba\xbe",                        # universal (fat)
+}
+
+
+def _is_apk(path: str) -> bool:
+    try:
+        with zipfile.ZipFile(path) as zf:
+            return "AndroidManifest.xml" in zf.namelist()
+    except (zipfile.BadZipFile, OSError):
+        return False
+
+
+def classify(path: str) -> str:
+    """Return the layer for a path, trusting header magic over the extension."""
+    # Directory bundle: a macOS .app carries Contents/Info.plist.
+    if os.path.isdir(path):
+        if path.rstrip("/").endswith(".app") and os.path.isfile(
+            os.path.join(path, "Contents", "Info.plist")
+        ):
+            return MACOS
+        return UNKNOWN
+
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(64)
+    except OSError as exc:
+        raise AppRunnerError(f"Cannot read file: {exc}") from exc
+
+    ext = os.path.splitext(path)[1].lower()
+
+    if head[:2] == b"MZ" or head[:4] == b"\xd0\xcf\x11\xe0":
+        return WINDOWS
+    if head[:4] in _MACHO_MAGICS:
+        return MACOS
+    if head[:8] == b"!<arch>\n":
+        # A real .deb's first ar member is "debian-binary".
+        if b"debian-binary" in head or ext in (".deb", ".udeb"):
+            return DEB
+        return UNKNOWN
+    if head[:4] == b"PK\x03\x04":
+        return ANDROID if _is_apk(path) else UNKNOWN
+    if head[:4] == b"\x7fELF":
+        # AppImage type 1/2 carry "AI\x01"/"AI\x02" at offset 8.
+        if head[8:11] in (b"AI\x01", b"AI\x02") or ext in (".appimage",):
+            return APPIMAGE
+        return ELF32 if head[4:5] == b"\x01" else ELF64
+    return UNKNOWN
+
+
+# ── command building (argv only, never a shell string) ──────────────────────
+def build_command(path: str, layer: str) -> list[str]:
+    """Build the argv to launch ``path`` for ``layer``. ``path`` must be the
+    absolute path from parse_drop_path, so it always begins with '/' and can
+    never be mistaken for a flag."""
+    if not os.path.isabs(path):
+        raise AppRunnerError("build_command requires an absolute path.")
+    if layer == WINDOWS:
+        return ["run-windows-app", path]
+    if layer == MACOS:
+        return ["run-macos-app", path]
+    if layer == ANDROID:
+        return ["waydroid", "app", "install", path]
+    if layer in (ELF32, ELF64):
+        return [path]
+    if layer == APPIMAGE:
+        return [path]
+    if layer == DEB:
+        if shutil.which("gdebi-gtk") and os.environ.get("DISPLAY"):
+            return ["gdebi-gtk", path]
+        return ["pkexec", "gdebi", "-n", path]
+    raise AppRunnerError(f"No launcher for: {HUMAN.get(layer, layer)}")
+
+
+def missing_runtimes(layer: str) -> list[str]:
+    """Names needed by ``layer`` that are not on PATH (one per alternatives
+    group; a group is satisfied if any of its members is present)."""
+    missing = []
+    for group in RUNTIMES.get(layer, []):
+        if not any(shutil.which(b) for b in group):
+            missing.append(group[0])
+    return missing
+
+
+def preflight(path: str, layer: str) -> None:
+    """Raise AppRunnerError with actionable text if the file can't be run."""
+    if layer == UNKNOWN:
+        raise AppRunnerError("This file type is not supported by Pavitra App Runner.")
+    if layer in (ELF32, ELF64, APPIMAGE) and not os.access(path, os.X_OK):
+        raise AppRunnerError(
+            f"{os.path.basename(path)} is not marked executable.\n"
+            f"Make it runnable first:  chmod +x {path}"
+        )
+    miss = missing_runtimes(layer)
+    if miss:
+        steps = "\n".join(REMEDIATION.get(m, f"Install {m}") for m in miss)
+        raise AppRunnerError(
+            f"Cannot run this {HUMAN[layer]} — missing runtime.\n{steps}"
+        )
+
+
+# ── dispatch ────────────────────────────────────────────────────────────────
+@dataclass
+class Plan:
+    path: str
+    layer: str
+    command: list[str]
+
+
+def plan_for(raw: str) -> Plan:
+    """Parse → classify → preflight → build argv, without running anything."""
+    path = parse_drop_path(raw)
+    layer = classify(path)
+    preflight(path, layer)
+    return Plan(path=path, layer=layer, command=build_command(path, layer))
+
+
+def spawn(plan: Plan) -> subprocess.Popen:
+    """Launch the plan's command. shell=False always; Android gets a nested
+    Wayland compositor since XFCE runs on X11."""
+    if plan.layer == ANDROID:
+        compositor = shutil.which("cage") or shutil.which("weston")
+        if compositor:
+            inner = " ".join(plan.command)  # argv is all-literal, no filename here
+            # cage/weston run one program; pass Waydroid's argv after the flag.
+            if compositor.endswith("cage"):
+                return subprocess.Popen([compositor, "-s", "--", *plan.command], shell=False)
+            return subprocess.Popen([compositor, "--", *plan.command], shell=False)
+    return subprocess.Popen(plan.command, shell=False)
+
+
+# ── GTK UI (imported lazily so the module stays headless-testable) ───────────
+def run_gui(initial: list[str]) -> int:
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib, Gtk  # noqa: E402
+
+    class Window(Gtk.Window):
+        def __init__(self) -> None:
+            super().__init__(title="Pavitra App Runner")
+            self.set_default_size(560, 420)
+            self.set_border_width(16)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            self.add(box)
+
+            drop = Gtk.Label(label="Drop a .exe, .app, .apk, ELF, AppImage, or .deb here")
+            drop.set_vexpand(False)
+            frame = Gtk.Frame()
+            frame.add(drop)
+            frame.set_size_request(-1, 120)
+            box.pack_start(frame, False, False, 0)
+
+            self.log = Gtk.TextView(editable=False, cursor_visible=False)
+            self.log.set_monospace(True)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_vexpand(True)
+            scroll.add(self.log)
+            box.pack_start(scroll, True, True, 0)
+
+            targets = [Gtk.TargetEntry.new("text/uri-list", 0, 0)]
+            self.drag_dest_set(Gtk.DestDefaults.ALL, targets, 0)
+            self.drag_dest_add_uri_targets()
+            self.connect("drag-data-received", self._on_drop)
+
+        def append(self, text: str) -> None:
+            buf = self.log.get_buffer()
+            buf.insert(buf.get_end_iter(), text + "\n")
+
+        def _on_drop(self, _w, _c, _x, _y, data, _info, _t) -> None:
+            for uri in data.get_uris():
+                self.handle(uri)
+
+        def handle(self, raw: str) -> None:
+            try:
+                plan = plan_for(raw)
+            except AppRunnerError as exc:
+                self._dialog(str(exc))
+                return
+            self.append(f"{os.path.basename(plan.path)} → {HUMAN[plan.layer]}")
+            # Launch off the GTK main thread so the UI never freezes.
+            import threading
+
+            def worker() -> None:
+                try:
+                    proc = spawn(plan)
+                    rc = proc.wait()
+                    GLib.idle_add(self.append, f"  exited with code {rc}")
+                except Exception as exc:  # noqa: BLE001 — surfaced, never fatal
+                    GLib.idle_add(self._dialog, f"Failed to launch: {exc}")
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        def _dialog(self, message: str) -> None:
+            dlg = Gtk.MessageDialog(
+                transient_for=self,
+                modal=True,
+                message_type=Gtk.MessageType.WARNING,
+                buttons=Gtk.ButtonsType.CLOSE,
+                text="Pavitra App Runner",
+            )
+            dlg.format_secondary_text(message)
+            dlg.run()
+            dlg.destroy()
+
+    win = Window()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    for item in initial:
+        win.handle(item)
+    Gtk.main()
+    return 0
+
+
+# ── headless self-test ──────────────────────────────────────────────────────
+def self_test() -> int:
+    import tempfile
+
+    failures = 0
+
+    def check(name: str, cond: bool) -> None:
+        nonlocal failures
+        print(f"  {'PASS' if cond else 'FAIL'} {name}")
+        if not cond:
+            failures += 1
+
+    with tempfile.TemporaryDirectory() as d:
+        def w(name: str, data: bytes) -> str:
+            p = os.path.join(d, name)
+            with open(p, "wb") as fh:
+                fh.write(data)
+            return p
+
+        check("PE .exe -> windows", classify(w("a.exe", b"MZ\x90\x00" + b"\x00" * 60)) == WINDOWS)
+        check("ELF64 -> elf64", classify(w("a.bin", b"\x7fELF\x02" + b"\x00" * 59)) == ELF64)
+        check("ELF32 -> elf32", classify(w("a.bin32", b"\x7fELF\x01" + b"\x00" * 59)) == ELF32)
+        check("AppImage -> appimage", classify(w("a.AppImage", b"\x7fELF\x02\x01\x01\x00AI\x02" + b"\x00" * 52)) == APPIMAGE)
+        check("deb -> deb", classify(w("a.deb", b"!<arch>\ndebian-binary   " + b"\x00" * 40)) == DEB)
+        check("Mach-O -> macos", classify(w("a.macho", b"\xcf\xfa\xed\xfe" + b"\x00" * 60)) == MACOS)
+
+        manifest = w("app.apk", b"")
+        with zipfile.ZipFile(manifest, "w") as zf:
+            zf.writestr("AndroidManifest.xml", "x")
+        check("apk with manifest -> android", classify(manifest) == ANDROID)
+
+        plain = w("notreally.apk", b"")
+        with zipfile.ZipFile(plain, "w") as zf:
+            zf.writestr("hello.txt", "x")
+        check("zip without manifest -> unknown", classify(plain) == UNKNOWN)
+
+        check("text renamed .exe -> unknown", classify(w("fake.exe", b"#!/bin/sh\necho hi\n")) == UNKNOWN)
+
+        # Hostile names never leak into a shell: argv stays literal.
+        for bad in ["a;id;.exe", "$(reboot).deb", "`id`.apk", "foo bar's (1).exe", "--version.elf"]:
+            p = w(bad, b"\x7fELF\x02" + b"\x00" * 59)
+            cmd = build_command(os.path.abspath(p), ELF64)
+            check(f"argv literal for {bad!r}", cmd == [os.path.abspath(p)] and cmd[0].startswith("/"))
+
+        check("non-file URI rejected", _rejects("https://evil.com/a.exe"))
+        check("NUL byte rejected", _rejects("file:///tmp/bad%00.exe"))
+        check("missing file rejected", _rejects("/nonexistent/nope.exe"))
+
+    print(f"\nself-test: {'OK' if failures == 0 else str(failures) + ' FAILED'}")
+    return 1 if failures else 0
+
+
+def _rejects(raw: str) -> bool:
+    try:
+        parse_drop_path(raw)
+        return False
+    except AppRunnerError:
+        return True
+
+
+def check_env() -> int:
+    print("Pavitra App Runner — runtime check")
+    for layer in (WINDOWS, MACOS, ANDROID, DEB):
+        miss = missing_runtimes(layer)
+        status = "ready" if not miss else "missing: " + ", ".join(miss)
+        print(f"  {HUMAN[layer]:32} {status}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Pavitra App Runner")
+    ap.add_argument("--self-test", action="store_true", help="run classifier/parser self-test, headless")
+    ap.add_argument("--check-env", action="store_true", help="report which runtimes are installed")
+    ap.add_argument("files", nargs="*", help="files to launch")
+    args = ap.parse_args(argv)
+
+    if args.self_test:
+        return self_test()
+    if args.check_env:
+        return check_env()
+
+    if args.files and not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+        # No display: parse/classify and report instead of opening a window.
+        rc = 0
+        for item in args.files:
+            try:
+                plan = plan_for(item)
+                print(f"{plan.path} → {HUMAN[plan.layer]}: {' '.join(plan.command)}")
+            except AppRunnerError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                rc = 1
+        return rc
+    return run_gui(args.files)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

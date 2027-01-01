@@ -53,7 +53,7 @@ log_info "  Extracting Plymouth theme from repacked squashfs..."
 SQUASH_THEME_DIR="/tmp/pavitra-squashfs-root/usr/share/plymouth/themes/pavitra"
 
 if [ -d "$SQUASH_THEME_DIR" ]; then
-    cp -r "$SQUASH_THEME_DIR"/* "$THEME_PAYLOAD/usr/share/plymouth/themes/pavitra/"
+    cp -a "$SQUASH_THEME_DIR"/* "$THEME_PAYLOAD/usr/share/plymouth/themes/pavitra/"
     log_ok "  Theme found in extracted squashfs dir (still present)"
 else
     log_warn "  Squashfs extract dir gone — pulling theme from squashfs directly..."
@@ -64,9 +64,9 @@ else
         "etc/plymouth/*" 2>/dev/null || true
 
     if [ -d "/tmp/pavitra-theme-only/usr/share/plymouth/themes/pavitra" ]; then
-        cp -r /tmp/pavitra-theme-only/usr/share/plymouth/themes/pavitra/* \
+        cp -a /tmp/pavitra-theme-only/usr/share/plymouth/themes/pavitra/* \
               "$THEME_PAYLOAD/usr/share/plymouth/themes/pavitra/"
-        cp -r /tmp/pavitra-theme-only/etc/plymouth/* \
+        cp -a /tmp/pavitra-theme-only/etc/plymouth/* \
               "$THEME_PAYLOAD/etc/plymouth/" 2>/dev/null || true
         rm -rf /tmp/pavitra-theme-only
         log_ok "  Theme extracted from squashfs"
@@ -159,19 +159,19 @@ log_info "  initramfs type: $INITRD_MAGIC"
 # (cat | cpio causes exit 141 when cpio closes stdin before cat finishes)
 cd "$TMP_INITRD"
 set +e  # Disable pipefail for cpio block — cpio exits non-zero on warnings
-if echo "$INITRD_MAGIC" | grep -qi "gzip"; then
+if grep -qi "gzip" <<< "$INITRD_MAGIC"; then
     log_info "  Format: gzip"
     zcat "$INITRD" | cpio -id --quiet 2>/dev/null; true
-elif echo "$INITRD_MAGIC" | grep -qi "Zstandard"; then
+elif grep -qi "Zstandard" <<< "$INITRD_MAGIC"; then
     log_info "  Format: zstd"
     zstdcat "$INITRD" | cpio -id --quiet 2>/dev/null; true
-elif echo "$INITRD_MAGIC" | grep -qi "XZ"; then
+elif grep -qi "XZ" <<< "$INITRD_MAGIC"; then
     log_info "  Format: xz"
     xzcat "$INITRD" | cpio -id --quiet 2>/dev/null; true
-elif echo "$INITRD_MAGIC" | grep -qi "LZ4"; then
+elif grep -qi "LZ4" <<< "$INITRD_MAGIC"; then
     log_info "  Format: lz4"
     lz4cat "$INITRD" | cpio -id --quiet 2>/dev/null; true
-elif echo "$INITRD_MAGIC" | grep -qi "cpio"; then
+elif grep -qi "cpio" <<< "$INITRD_MAGIC"; then
     log_info "  Format: raw cpio (uncompressed) — using input redirect"
     cpio -id --quiet < "$INITRD" 2>/dev/null; true
 else
@@ -183,7 +183,7 @@ set -e  # Re-enable strict mode
 log_ok "  initramfs extracted ($(ls | wc -l) top-level entries)"
 
 # Copy theme payload into extracted initramfs
-cp -r "$THEME_PAYLOAD"/* "$TMP_INITRD/"
+cp -a "$THEME_PAYLOAD"/* "$TMP_INITRD/"
 log_ok "  Plymouth theme injected into initramfs"
 
 # Also set default theme link inside initramfs
@@ -195,10 +195,10 @@ ln -sfn /usr/share/plymouth/themes/pavitra/pavitra.plymouth \
 # Use process substitution to avoid SIGPIPE from cpio writer being killed early
 log_info "  Repacking initramfs..."
 set +e  # cpio returns non-zero exit codes on warnings
-if echo "$INITRD_MAGIC" | grep -qi "gzip"; then
+if grep -qi "gzip" <<< "$INITRD_MAGIC"; then
     ( find . | sort | cpio -o --format=newc --quiet 2>/dev/null | gzip -9 ) > "$INITRD"
     log_info "  Repacked as gzip cpio"
-elif echo "$INITRD_MAGIC" | grep -qi "cpio"; then
+elif grep -qi "cpio" <<< "$INITRD_MAGIC"; then
     # Raw cpio — write directly without compression
     ( find . | sort | cpio -o --format=newc --quiet 2>/dev/null ) > "$INITRD"
     log_info "  Repacked as raw cpio"
