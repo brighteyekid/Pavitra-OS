@@ -210,10 +210,15 @@ create_iso() {
       [ -e vmlinuz ]    || cp -f vmlinuz-*-amd64 vmlinuz
       [ -e initrd.img ] || cp -f initrd.img-*-amd64 initrd.img )
 
-    # Install our GRUB menu into the tree.
-    mkdir -p "$BINARY_DIR/boot/grub"
-    cp -f "$BUILD_DIR/config/includes.binary/boot/grub/grub.cfg" \
-          "$BINARY_DIR/boot/grub/grub.cfg"
+    # Install our GRUB menu, branded theme, and font into the tree.
+    GRUB_SRC="$BUILD_DIR/config/includes.binary/boot/grub"
+    mkdir -p "$BINARY_DIR/boot/grub/fonts"
+    cp -f "$GRUB_SRC/grub.cfg" "$BINARY_DIR/boot/grub/grub.cfg"
+    [ -d "$GRUB_SRC/themes" ] && cp -a "$GRUB_SRC/themes" "$BINARY_DIR/boot/grub/"
+    if [ ! -f "$BINARY_DIR/boot/grub/fonts/unicode.pf2" ]; then
+        cp -f "$GRUB_SRC/fonts/unicode.pf2" "$BINARY_DIR/boot/grub/fonts/unicode.pf2" 2>/dev/null \
+          || cp -f /usr/share/grub/unicode.pf2 "$BINARY_DIR/boot/grub/fonts/unicode.pf2" 2>/dev/null || true
+    fi
 
     # grub-mkrescue embeds both BIOS (i386-pc) and UEFI (x86_64-efi) boot paths.
     apt-get install -y grub-pc-bin grub-efi-amd64-bin xorriso mtools 2>/dev/null || true
@@ -442,6 +447,16 @@ run_build() {
 main() {
     log_info "=== Pavitra OS — Base System Build ==="
     check_prereqs
+    # --clean forces a fresh bootstrap so chroot hooks (branding, compat layers)
+    # re-run; without it live-build reuses an existing chroot and skips them.
+    for arg in "$@"; do
+        case "$arg" in
+            --clean|--fresh)
+                log_info "Clean build requested — running 'lb clean'."
+                ( cd "$BUILD_DIR" && lb clean ) 2>/dev/null || true
+                ;;
+        esac
+    done
     configure_livebuild
     inject_debian_sources
     configure_grub

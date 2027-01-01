@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# =============================================================================
+# branding-plymouth.hook.chroot — Pavitra OS boot splash
+# Installs the Plymouth theme natively inside the chroot so a single build-base
+# run produces it. Replaces the old post-build inject-branding.sh (which did a
+# slow unsquash/resquash and rebuilt the ISO with a fragile xorriso command).
+# =============================================================================
+set -euo pipefail
+set -x
+
+echo "[branding] Installing Plymouth boot splash..."
+export DEBIAN_FRONTEND=noninteractive
+apt-get install -y --no-install-recommends plymouth plymouth-themes 2>/dev/null || {
+    echo "[branding] plymouth install failed (no network?) — skipping splash (non-fatal)."
+    exit 0
+}
+
+THEME=/usr/share/plymouth/themes/pavitra
+mkdir -p "$THEME" /etc/plymouth
+
+# Logo is bundled via includes.chroot; the script falls back to a dot-only
+# splash on black if it is missing.
+[ -f /usr/share/pavitra-os/logo.png ] && cp /usr/share/pavitra-os/logo.png "$THEME/logo.png"
+
+cat > "$THEME/pavitra.plymouth" << 'EOF'
+[Plymouth Theme]
+Name=Pavitra OS
+Description=Pavitra OS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/pavitra
+ScriptFile=/usr/share/plymouth/themes/pavitra/pavitra.script
+EOF
+
+cat > "$THEME/pavitra.script" << 'EOF'
+screen_width  = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+# Solid black background.
+bg = Image.New(screen_width, screen_height);
+bg.Fill(0, 0, 0, 1.0);
+bg_sprite = Sprite(bg);
+bg_sprite.SetX(0); bg_sprite.SetY(0); bg_sprite.SetZ(-100);
+
+# Centered logo (if present).
+logo_image = Image("logo.png");
+logo_y = 0;
+if (logo_image) {
+    logo_sprite = Sprite(logo_image);
+    logo_w = logo_image.GetWidth();
+    logo_h = logo_image.GetHeight();
+    logo_x = Math.Int((screen_width  - logo_w) / 2);
+    logo_y = Math.Int((screen_height - logo_h) / 2) - 40;
+    logo_sprite.SetX(logo_x); logo_sprite.SetY(logo_y); logo_sprite.SetZ(10);
+    logo_sprite.SetOpacity(0);
+}
+
+# Teal dot progress indicator.
+NUM_DOTS = 5; DOT_SIZE = 6; DOT_GAP = 16;
+DOT_Y = logo_y + 260;
+total_w = NUM_DOTS * DOT_GAP;
+start_x = Math.Int((screen_width - total_w) / 2);
+for (i = 0; i < NUM_DOTS; i++) {
+    di = Image.New(DOT_SIZE, DOT_SIZE);
+    di.Fill(0.18, 0.83, 0.75, 0.25);   # teal, dim
+    dots[i] = Sprite(di);
+    dots[i].SetX(start_x + i * DOT_GAP); dots[i].SetY(DOT_Y); dots[i].SetZ(20);
+}
+
+logo_fade = 0; active = 0; counter = 0;
+fun refresh() {
+    if (logo_image && logo_fade < 1.0) {
+        logo_fade = logo_fade + 0.025;
+        logo_sprite.SetOpacity(logo_fade);
+    }
+    counter = counter + 1;
+    if (counter >= 12) {
+        counter = 0;
+        active = (active + 1) % NUM_DOTS;
+        for (j = 0; j < NUM_DOTS; j++) {
+            if (j == active) { dots[j].SetOpacity(1.0); }
+            else { dots[j].SetOpacity(0.25); }
+        }
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun password(prompt, bullets) {
+    for (k = 0; k < NUM_DOTS; k++) {
+        if (k < bullets) { dots[k].SetOpacity(1.0); } else { dots[k].SetOpacity(0.25); }
+    }
+}
+Plymouth.SetDisplayPasswordFunction(password);
+EOF
+
+cat > /etc/plymouth/plymouthd.conf << 'EOF'
+[Daemon]
+Theme=pavitra
+ShowDelay=0
+DeviceTimeout=5
+EOF
+
+if command -v update-alternatives >/dev/null 2>&1; then
+    update-alternatives --install /usr/share/plymouth/themes/default.plymouth \
+        default.plymouth "$THEME/pavitra.plymouth" 200 || true
+    update-alternatives --set default.plymouth "$THEME/pavitra.plymouth" || true
+fi
+
+# Embed the theme in the initramfs so the splash shows at boot.
+KVER="$(ls /lib/modules/ 2>/dev/null | head -1)"
+if command -v update-initramfs >/dev/null 2>&1 && [ -n "${KVER:-}" ]; then
+    update-initramfs -u -k "$KVER" 2>&1 | tail -3 || echo "[branding] initramfs update non-fatal issue."
+fi
+
+echo "[branding] Plymouth splash installed and set as default."

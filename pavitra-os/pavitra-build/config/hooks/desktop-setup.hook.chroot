@@ -34,6 +34,7 @@ mkdir -p /etc/lightdm
 cat > /etc/lightdm/lightdm-gtk-greeter.conf << 'EOF'
 [greeter]
 background = /usr/share/pavitra-os/wallpaper.png
+logo = /usr/share/pavitra-os/logo.png
 theme-name = Greybird-dark
 icon-theme-name = Papirus-Dark
 font-name = Noto Sans 11

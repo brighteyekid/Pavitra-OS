@@ -94,37 +94,27 @@ cd Pavitra-OS
 sudo bash pavitra-os/setup-build-env.sh
 ```
 
-### 2. Build the base live filesystem (~45-90 min)
+### 2. Build the branded, bootable ISO — one command (~45-90 min)
 
 ```bash
-sudo bash pavitra-os/build-base.sh
+sudo bash pavitra-os/build-base.sh --clean
 ```
 
-This uses `live-build` to construct the full Debian root filesystem with all compatibility layers installed.
+That single command does everything: it bootstraps the Debian root filesystem, installs all five compatibility layers, bakes in the branding (GRUB boot theme, Plymouth splash, LightDM greeter, wallpaper, `os-release`), and assembles a **BIOS + UEFI bootable** `pavitra-os/pavitra-os-1.0-amd64.iso` with a `SHA256SUMS` beside it.
 
-### 3. Inject branding
+`--clean` forces a fresh bootstrap so every branding and compatibility hook re-runs (leave it off only to iterate on an existing chroot). To build without the macOS (Darling) layer on a storage-constrained host (~12 GB less):
 
 ```bash
-sudo bash pavitra-os/inject-branding.sh
+sudo PAVITRA_SKIP_DARLING=1 bash pavitra-os/build-base.sh --clean
 ```
 
-Patches Plymouth theme, LightDM greeter, `os-release`, wallpaper, and hostname into the squashfs without a full rebuild.
-
-### 4. Generate the bootable ISO
-
-```bash
-sudo bash pavitra-os/build-final-iso.sh
-```
-
-Produces `pavitra-os/pavitra-os-1.0-amd64.iso` (~4.9 GB) and a `SHA256SUMS` file beside it.
-
-### 5. Verify the image
+### 3. Verify the image
 
 ```bash
 cd pavitra-os && sha256sum -c SHA256SUMS
 ```
 
-### 6. Boot-test in QEMU
+### 4. Boot-test in QEMU
 
 ```bash
 # Interactive window (BIOS by default, or --uefi):
@@ -167,10 +157,10 @@ Pavitra-OS/
 │   │       ├── apt/               APT configuration
 │   │       └── includes.chroot/   Files overlaid into the image
 │   │           └── usr/local/bin/pavitra-app-runner   Format-detecting launcher
-│   ├── build-base.sh              Main live-build orchestrator
-│   ├── build-final-iso.sh         ISO generation (xorriso + grub-mkimage)
-│   ├── inject-branding.sh         Surgical squashfs branding injection
-│   ├── rebuild-iso-branded.sh     Lightweight ISO rebuild after branding
+│   ├── build-base.sh              One-command build: bootstrap → branding → bootable ISO
+│   ├── build-final-iso.sh         (legacy) separate ISO generation — build-base.sh now does this
+│   ├── inject-branding.sh         (legacy) post-build squashfs branding — now baked into chroot hooks
+│   ├── rebuild-iso-branded.sh     (legacy) lightweight ISO rebuild after branding
 │   ├── setup-build-env.sh         Host dependency installer
 │   └── test-in-qemu.sh            Wrapper → scripts/test-qemu.sh
 ├── scripts/

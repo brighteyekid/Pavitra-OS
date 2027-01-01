@@ -1,0 +1,31 @@
+# =============================================================================
+# Pavitra OS — GRUB2 boot theme
+# Title + tagline are baked into background.png; the menu renders in the panel.
+# =============================================================================
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#04070b"
+terminal-font: "Unifont Regular 16"
+
++ boot_menu {
+    left         = 18%
+    top          = 44%
+    width        = 64%
+    height       = 40%
+    item_font    = "Unifont Regular 16"
+    item_color   = "#9fb3c8"
+    selected_item_color = "#eafcff"
+    item_height  = 28
+    item_padding = 8
+    item_spacing = 10
+}
+
++ label {
+    top   = 90%
+    left  = 0
+    width = 100%
+    align = "center"
+    color = "#3fd0c9"
+    font  = "Unifont Regular 16"
+    text  = "Arrow keys to choose   •   Enter to boot   •   e edit   •   c console"
+}
