@@ -453,16 +453,23 @@ main() {
         case "$arg" in
             --clean|--fresh)
                 log_info "Clean build requested — resetting live-build state for a fresh bootstrap."
+                # A run that aborts mid-chroot can leave the host's /proc, /sys and
+                # /dev bind-mounted under chroot/. Those MUST be unmounted before
+                # anything touches chroot/: otherwise lb's restore and rm walk the
+                # LIVE host /proc (endless "rm: cannot remove 'chroot/proc/...':
+                # Operation not permitted") and the base comes out broken
+                # ("chroot: /usr/bin/env: No such file or directory" -> no squashfs).
+                # Unmount every mount under chroot/, deepest first.
+                awk -v c="$BUILD_DIR/chroot" '$2==c || index($2, c"/")==1 {print $2}' /proc/mounts \
+                    | sort -r | while read -r mp; do umount -lf "$mp" 2>/dev/null || true; done
                 ( cd "$BUILD_DIR" && lb clean ) 2>/dev/null || true
-                # A run that aborts mid-chroot leaves stale stage stamps in
-                # .build/: lb then reports "bootstrap already done" while the
-                # chroot/ dir is gone, so every chrooted command dies with
-                # "chroot: /usr/bin/env: No such file or directory" and no
-                # squashfs is produced. Remove the chroot, the binary tree and
-                # ALL stage stamps so bootstrap always re-runs. The package and
-                # bootstrap caches under cache/ are kept, so this does not
-                # re-download the world.
-                rm -rf "$BUILD_DIR/chroot" "$BUILD_DIR/binary" "$BUILD_DIR/.build" 2>/dev/null || true
+                # Remove the chroot, binary tree, all stage stamps and the stale
+                # lock so bootstrap re-runs. Also drop the bootstrap cache: it was
+                # repeatedly restored over a mounted /proc and is suspect. It
+                # rebuilds from the cached bootstrap .debs (cache/packages.bootstrap),
+                # so this does NOT re-download the package set.
+                rm -rf "$BUILD_DIR/chroot" "$BUILD_DIR/binary" "$BUILD_DIR/.build" \
+                       "$BUILD_DIR/cache/bootstrap" 2>/dev/null || true
                 rm -f "$BUILD_DIR/.lock" 2>/dev/null || true
                 ;;
         esac
