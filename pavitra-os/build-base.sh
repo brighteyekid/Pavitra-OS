@@ -194,55 +194,36 @@ configure_livebuild() {
 # =============================================================================
 create_iso() {
     log_info "Creating bootable ISO with grub-mkrescue..."
-    BINARY_DIR="$BUILD_DIR/binary"
     ISO_OUT="$SCRIPT_DIR/pavitra-os-${VERSION}-amd64.iso"
 
-    if [ ! -d "$BINARY_DIR/live" ]; then
-        log_info "ERROR: $BINARY_DIR/live not found — lb build may have failed."
-        return 1
-    fi
+    # Locate the binary tree by its squashfs — live-build may place it under the
+    # build dir or under chroot/, so don't assume a fixed path.
+    SQUASH="$(find "$BUILD_DIR" -maxdepth 4 -name filesystem.squashfs -print -quit 2>/dev/null)"
+    [ -n "$SQUASH" ] || { log_error "No filesystem.squashfs found — lb build failed."; return 1; }
+    BINARY_DIR="$(dirname "$(dirname "$SQUASH")")"   # parent of live/
+    log_info "Binary tree: $BINARY_DIR"
 
-    # Ensure tools are present
-    apt-get install -y xorriso grub-efi-amd64-bin grub-pc-bin 2>/dev/null || true
+    # The GRUB menu boots /live/vmlinuz + /live/initrd.img, but live-build writes
+    # versioned filenames (vmlinuz-<ver>). Provide the generic names it expects,
+    # or the ISO boots to "error: file '/live/vmlinuz' not found".
+    ( cd "$BINARY_DIR/live"
+      [ -e vmlinuz ]    || cp -f vmlinuz-*-amd64 vmlinuz
+      [ -e initrd.img ] || cp -f initrd.img-*-amd64 initrd.img )
 
-    # Create xorriso wrapper that injects -iso-level 3 into the mkisofs call.
-    # grub-mkrescue respects the XORRISO env var and our squashfs is >4GiB.
-    tee /usr/local/bin/xorriso-large << 'WRAPPER_EOF'
-#!/bin/bash
-args=()
-prev=""
-for arg in "$@"; do
-    if [ "$prev" = "-as" ] && [ "$arg" = "mkisofs" ]; then
-        args+=("$arg" "-iso-level" "3")
-    else
-        args+=("$arg")
-    fi
-    prev="$arg"
-done
-exec /usr/bin/xorriso "${args[@]}"
-WRAPPER_EOF
-    chmod +x /usr/local/bin/xorriso-large
-
-    # Copy GRUB config into the binary tree
+    # Install our GRUB menu into the tree.
     mkdir -p "$BINARY_DIR/boot/grub"
-    if [ -f "$BUILD_DIR/config/includes.binary/boot/grub/grub.cfg" ]; then
-        cp "$BUILD_DIR/config/includes.binary/boot/grub/grub.cfg" \
-           "$BINARY_DIR/boot/grub/grub.cfg"
-        log_ok "GRUB config copied to binary/boot/grub/"
-    fi
+    cp -f "$BUILD_DIR/config/includes.binary/boot/grub/grub.cfg" \
+          "$BINARY_DIR/boot/grub/grub.cfg"
 
-    # Build the ISO (no extra flags after -- : they go to xorriso native mode, not mkisofs)
-    XORRISO=/usr/local/bin/xorriso-large grub-mkrescue \
-        --output="$ISO_OUT" \
-        "$BINARY_DIR" \
-        2>&1
+    # grub-mkrescue embeds both BIOS (i386-pc) and UEFI (x86_64-efi) boot paths.
+    apt-get install -y grub-pc-bin grub-efi-amd64-bin xorriso mtools 2>/dev/null || true
+    grub-mkrescue -o "$ISO_OUT" "$BINARY_DIR" -- -volid PAVITRA_OS_1_0 2>&1
 
     if [ -f "$ISO_OUT" ]; then
-        ISO_SIZE=$(du -sh "$ISO_OUT" | cut -f1)
         ( cd "$SCRIPT_DIR" && sha256sum "$(basename "$ISO_OUT")" > SHA256SUMS )
-        log_ok "ISO created: $ISO_OUT ($ISO_SIZE); checksum in $SCRIPT_DIR/SHA256SUMS"
+        log_ok "ISO: $ISO_OUT ($(du -sh "$ISO_OUT" | cut -f1)); checksum in $SCRIPT_DIR/SHA256SUMS"
     else
-        log_info "ERROR: ISO not created. Check grub-mkrescue output above."
+        log_error "grub-mkrescue did not produce an ISO."
         return 1
     fi
 }
@@ -463,20 +444,10 @@ main() {
     mark_hooks_executable
     run_build
     log_ok "live-build chroot and binary stages complete."
-
-    # live-build's iso-hybrid output IS the deliverable; harvest it to the named
-    # path + checksum. Fall back to grub-mkrescue only if lb produced no ISO.
-    ISO_OUT="$SCRIPT_DIR/pavitra-os-${VERSION}-amd64.iso"
-    HYBRID_ISO="$(find "$BUILD_DIR" -maxdepth 3 -name '*.hybrid.iso' -print -quit 2>/dev/null)"
-    if [ -n "$HYBRID_ISO" ]; then
-        mv "$HYBRID_ISO" "$ISO_OUT"
-        ( cd "$SCRIPT_DIR" && sha256sum "$(basename "$ISO_OUT")" > SHA256SUMS )
-        log_ok "ISO: $ISO_OUT ($(du -sh "$ISO_OUT" | cut -f1)); checksum in $SCRIPT_DIR/SHA256SUMS"
-    else
-        log_info "No live-build hybrid ISO found; falling back to grub-mkrescue..."
-        create_iso
-    fi
-    log_ok "Pavitra OS build finished! ISO: $ISO_OUT"
+    # live-build's own hybrid ISO is not reliably bootable here (grub-efi-only,
+    # versioned kernel names), so always assemble the ISO with grub-mkrescue.
+    create_iso
+    log_ok "Pavitra OS build finished! ISO: $SCRIPT_DIR/pavitra-os-${VERSION}-amd64.iso"
 }
 
 main "$@"
