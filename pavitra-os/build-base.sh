@@ -428,8 +428,12 @@ run_build() {
     fi
 
     cd "$BUILD_DIR"
-    lb build 2>&1
-    log_ok "live-build completed."
+    # lb's own ISO substage can fail here (it emits a grub-efi-only image); the
+    # chroot + rootfs are what we need, and create_iso assembles the bootable
+    # ISO next. create_iso re-validates that the squashfs exists, so a genuine
+    # early failure still stops the build.
+    lb build 2>&1 || log_info "lb build returned non-zero; continuing to create_iso."
+    log_ok "live-build stage finished."
 }
 
 # =============================================================================

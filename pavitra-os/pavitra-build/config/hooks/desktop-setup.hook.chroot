@@ -152,6 +152,42 @@ cat > /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml << 'E
 </channel>
 EOF
 
+# --- Reliable wallpaper application across live monitor names ---
+# XFCE keys each backdrop by the live monitor's name (e.g. monitorVirtual-1),
+# which we can't know when writing the /etc/skel XML above (we guessed
+# monitor0), so that XML is silently ignored and the default wallpaper shows.
+# Apply it at login for whatever monitors actually exist instead.
+install -d /usr/local/bin /etc/xdg/autostart
+cat > /usr/local/bin/pavitra-set-wallpaper << 'WPEOF'
+#!/bin/sh
+W=/usr/share/pavitra-os/wallpaper.png
+[ -f "$W" ] || exit 0
+# Wait for xfdesktop to create the per-monitor backdrop properties.
+i=0
+while [ $i -lt 15 ]; do
+    props=$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$')
+    [ -n "$props" ] && break
+    sleep 1; i=$((i + 1))
+done
+for p in $props; do
+    xfconf-query -c xfce4-desktop -p "$p" -s "$W" 2>/dev/null
+done
+xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/image-style$' | while read -r s; do
+    xfconf-query -c xfce4-desktop -p "$s" -s 5 2>/dev/null   # 5 = zoomed
+done
+WPEOF
+chmod +x /usr/local/bin/pavitra-set-wallpaper
+
+cat > /etc/xdg/autostart/pavitra-wallpaper.desktop << 'WPDEOF'
+[Desktop Entry]
+Type=Application
+Name=Pavitra Wallpaper
+Exec=/usr/local/bin/pavitra-set-wallpaper
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;
+NoDisplay=true
+WPDEOF
+
 # --- XFCE4 Appearance (theme + icons + font) ---
 cat > /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
