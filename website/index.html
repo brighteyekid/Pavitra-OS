@@ -8,7 +8,7 @@
   <meta name="description"
     content="Pavitra OS is a custom Debian 12 Linux distribution that runs Windows, macOS, Android and native Linux apps behind one drag-and-drop launcher. Bootable on BIOS and UEFI.">
   <link rel="canonical" href="https://pavitra-os.vercel.app/">
-  <meta name="theme-color" content="#05070a">
+  <meta name="theme-color" content="#040506">
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="index, follow">
 
@@ -27,10 +27,10 @@
   <meta property="og:image:height" content="941">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Pavitra OS — One desktop. Every app.">
-  <meta name="twitter:description"
-    content="Run Windows, macOS, Android and Linux apps on one pure Debian desktop.">
+  <meta name="twitter:description" content="Run Windows, macOS, Android and Linux apps on one pure Debian desktop.">
   <meta name="twitter:image" content="https://pavitra-os.vercel.app/wallpaper.png">
 
+  <link rel="preload" href="fonts/orbitron-bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 
   <script type="application/ld+json">
@@ -55,7 +55,14 @@
   <header class="site-head">
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="Pavitra OS home">
-        <span class="dot" aria-hidden="true"></span>pavitra<b>os</b>
+        <svg viewBox="0 0 48 48" aria-hidden="true" fill="none">
+          <g stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke">
+            <path d="M4 24 A21.9 21.9 0 0 1 44 24 A21.9 21.9 0 0 1 4 24 Z"/>
+            <circle cx="24" cy="24" r="9"/>
+          </g>
+          <path d="M24 19 L29 24 L24 29 L19 24 Z" fill="var(--teal)"/>
+        </svg>
+        <span class="wm">PAVITRA<small>OS</small></span>
       </a>
       <nav id="nav-menu" class="nav-menu" aria-label="Primary">
         <a href="#layers">Layers</a>
@@ -70,28 +77,49 @@
   <main id="main">
     <!-- ================= HERO ================= -->
     <section class="hero" id="top">
-      <div class="wrap hero-grid">
-        <div>
-          <span class="tag">Debian 12 · live-build · self-hosted</span>
-          <h1>Run everything.<br>One <span class="teal">pure Linux</span> desktop.</h1>
-          <p class="lede">
-            Pavitra OS is a Debian 12 distribution built from scratch that runs
-            Windows, macOS, Android and native Linux apps side by side — drop a
-            file on one launcher and it detects the format and opens it.
-          </p>
-          <div class="hero-cta">
-            <a class="btn btn--primary" href="#get">Get Pavitra OS</a>
-            <a class="btn btn--ghost" href="#layers">See the five layers</a>
-          </div>
-          <div class="hero-meta">
-            <span>XFCE4 desktop</span>
-            <span>BIOS + UEFI bootable</span>
-            <span>Verified in QEMU &amp; bare metal</span>
-          </div>
+      <div class="wrap hero-inner">
+        <p class="kicker">Pavitra <span class="teal">·</span> pure <span class="teal">·</span> runs everything</p>
+
+        <div class="hero-eye">
+          <canvas id="ascii" aria-hidden="true"></canvas>
+          <svg class="eye" viewBox="0 0 600 600" role="img" aria-label="Pavitra OS — the all-seeing runtime" xmlns="http://www.w3.org/2000/svg">
+            <g class="eye-orbit" stroke="currentColor" fill="none" vector-effect="non-scaling-stroke">
+              <circle cx="300" cy="300" r="272" stroke-opacity="0.28" stroke-dasharray="2 10"/>
+              <circle cx="300" cy="300" r="250" stroke-opacity="0.16" stroke-dasharray="14 6 2 6"/>
+              <line x1="538" y1="300" x2="562" y2="300" stroke-opacity="0.35"/><line x1="539.55" y1="364.19" x2="551.14" y2="367.29" stroke-opacity="0.35"/><line x1="514.77" y1="424" x2="525.17" y2="430" stroke-opacity="0.35"/><line x1="475.36" y1="475.36" x2="483.85" y2="483.85" stroke-opacity="0.35"/><line x1="424" y1="514.77" x2="430" y2="525.17" stroke-opacity="0.35"/><line x1="364.19" y1="539.55" x2="367.29" y2="551.14" stroke-opacity="0.35"/><line x1="300" y1="538" x2="300" y2="562" stroke-opacity="0.35"/><line x1="235.81" y1="539.55" x2="232.71" y2="551.14" stroke-opacity="0.35"/><line x1="176" y1="514.77" x2="170" y2="525.17" stroke-opacity="0.35"/><line x1="124.64" y1="475.36" x2="116.15" y2="483.85" stroke-opacity="0.35"/><line x1="85.23" y1="424" x2="74.83" y2="430" stroke-opacity="0.35"/><line x1="60.45" y1="364.19" x2="48.86" y2="367.29" stroke-opacity="0.35"/><line x1="62" y1="300" x2="38" y2="300" stroke-opacity="0.35"/><line x1="60.45" y1="235.81" x2="48.86" y2="232.71" stroke-opacity="0.35"/><line x1="85.23" y1="176" x2="74.83" y2="170" stroke-opacity="0.35"/><line x1="124.64" y1="124.64" x2="116.15" y2="116.15" stroke-opacity="0.35"/><line x1="176" y1="85.23" x2="170" y2="74.83" stroke-opacity="0.35"/><line x1="235.81" y1="60.45" x2="232.71" y2="48.86" stroke-opacity="0.35"/><line x1="300" y1="62" x2="300" y2="38" stroke-opacity="0.35"/><line x1="364.19" y1="60.45" x2="367.29" y2="48.86" stroke-opacity="0.35"/><line x1="424" y1="85.23" x2="430" y2="74.83" stroke-opacity="0.35"/><line x1="475.36" y1="124.64" x2="483.85" y2="116.15" stroke-opacity="0.35"/><line x1="514.77" y1="176" x2="525.17" y2="170" stroke-opacity="0.35"/><line x1="539.55" y1="235.81" x2="551.14" y2="232.71" stroke-opacity="0.35"/>
+            </g>
+            <g class="eye-cross" stroke="currentColor" stroke-opacity="0.22" vector-effect="non-scaling-stroke">
+              <line x1="300" y1="18" x2="300" y2="582"/>
+              <line x1="18" y1="300" x2="582" y2="300"/>
+            </g>
+            <g class="eye-lens" stroke="currentColor" fill="none" stroke-width="1.4" vector-effect="non-scaling-stroke">
+              <path d="M 68 300 A 296.29 296.29 0 0 1 532 300 A 296.29 296.29 0 0 1 68 300 Z"/>
+              <circle cx="300" cy="300" r="150" stroke-opacity="0.5"/>
+              <circle cx="300" cy="300" r="104"/>
+            </g>
+            <g class="eye-star" stroke="currentColor" fill="none" stroke-width="1.2" stroke-opacity="0.85" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+              <path d="M 300 150 L 365.08 435.15 L 182.73 206.48 L 446.24 333.38 L 153.76 333.38 L 417.27 206.48 L 234.92 435.15 L 300 150 Z"/>
+            </g>
+            <g class="eye-pupil">
+              <circle cx="300" cy="300" r="104" fill="none" stroke="var(--teal)" stroke-opacity="0.5" vector-effect="non-scaling-stroke"/>
+              <path d="M 300 283 L 317 300 L 300 317 L 283 300 Z" fill="var(--teal)"/>
+            </g>
+          </svg>
+          <span class="ann ann-tl">RUNTIME · ∴</span>
+          <span class="ann ann-tr">v1.0 / amd64</span>
+          <span class="ann ann-bl">⊞ ⌘ ▲ ⬢ ◆</span>
+          <span class="ann ann-br">BIOS · UEFI</span>
         </div>
 
-        <div class="ascii-stage" aria-hidden="true">
-          <canvas id="ascii"></canvas>
+        <h1 class="hero-title">Run every platform.<br><span class="teal">Stay pure Linux.</span></h1>
+        <p class="hero-lede">
+          A Debian&nbsp;12 distribution built from scratch. Drop any app — Windows,
+          macOS, Android or Linux — on one launcher, and the system detects the
+          format and runs it. No dual-boot. No virtual machine.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn--primary" href="#get">Get Pavitra OS</a>
+          <a class="btn btn--ghost" href="#layers">Explore the layers</a>
         </div>
       </div>
     </section>
@@ -99,58 +127,59 @@
     <!-- ================= LAYERS ================= -->
     <section id="layers">
       <div class="wrap">
-        <div class="sec-head" data-reveal>
-          <span class="tag">Compatibility</span>
+        <div class="sec-head">
+          <p class="kicker"><span class="idx">01</span> Compatibility</p>
           <h2>Five worlds, one desktop.</h2>
-          <p>Each app format is handled by a native compatibility layer — no dual-boot, no virtual machine juggling, no hunting for the right runtime.</p>
+          <p>Each app format is handled by a native compatibility layer — no dual-boot, no VM juggling, no hunting for the right runtime.</p>
         </div>
 
-        <div class="layers" data-reveal>
+        <div class="layers">
           <div class="layer">
             <span class="glyph" aria-hidden="true">⊞</span>
             <span class="meta"><b>Windows</b><span>Win32 apps &amp; installers</span></span>
-            <span class="fmt">.exe · Wine</span>
+            <span class="fmt">.exe · <b>Wine</b></span>
           </div>
           <div class="layer">
             <span class="glyph" aria-hidden="true">⌘</span>
             <span class="meta"><b>macOS</b><span>Mac application bundles</span></span>
-            <span class="fmt">.app · Darling</span>
+            <span class="fmt">.app · <b>Darling</b></span>
           </div>
           <div class="layer">
             <span class="glyph" aria-hidden="true">▲</span>
             <span class="meta"><b>Android</b><span>Mobile apps &amp; games</span></span>
-            <span class="fmt">.apk · Waydroid</span>
+            <span class="fmt">.apk · <b>Waydroid</b></span>
           </div>
           <div class="layer">
             <span class="glyph" aria-hidden="true">⬢</span>
             <span class="meta"><b>Linux</b><span>Native ELF binaries, 32 &amp; 64-bit</span></span>
-            <span class="fmt">ELF · native</span>
+            <span class="fmt">ELF · <b>native</b></span>
           </div>
           <div class="layer">
             <span class="glyph" aria-hidden="true">◆</span>
             <span class="meta"><b>Debian</b><span>System packages</span></span>
-            <span class="fmt">.deb · gdebi</span>
+            <span class="fmt">.deb · <b>gdebi</b></span>
           </div>
         </div>
 
-        <p class="runner" data-reveal>
-          <b>Pavitra App Runner →</b> a Python/GTK3 drag-and-drop launcher that detects the format and routes it to the right layer.
-        </p>
+        <div class="runner panel">
+          <span><b>Pavitra App Runner</b></span>
+          <span>— a Python/GTK3 drag-and-drop launcher that detects the format and routes it to the right layer.</span>
+        </div>
       </div>
     </section>
 
     <!-- ================= ENGINEERING ================= -->
     <section id="build">
       <div class="wrap">
-        <div class="sec-head" data-reveal>
-          <span class="tag">Under the hood</span>
+        <div class="sec-head">
+          <p class="kicker"><span class="idx">02</span> Under the hood</p>
           <h2>Built from a Debian 12 minimal, up.</h2>
           <p>Not a reskin. A reproducible image assembled with <code>live-build</code>, branded end to end, and verified to boot on real firmware.</p>
         </div>
 
         <div class="grid-2">
-          <div class="card" data-reveal>
-            <h3>The image</h3>
+          <div class="card panel">
+            <h3><span class="idx">A</span> The image</h3>
             <ul class="speclist">
               <li><b>Base</b> Debian 12 (Bookworm) minimal, amd64</li>
               <li><b>Build</b> live-build · squashfs · reproducible hooks</li>
@@ -159,9 +188,9 @@
               <li><b>Verified</b> QEMU (SeaBIOS + OVMF) &amp; bare metal</li>
             </ul>
           </div>
-          <div class="card" data-reveal>
-            <h3>The branding</h3>
-            <p>A custom teal GRUB boot theme, a Plymouth boot splash, a branded LightDM greeter, wallpaper and <code>os-release</code> — all baked into the squashfs during the build by chroot hooks, so one command produces the finished, branded, bootable ISO.</p>
+          <div class="card panel">
+            <h3><span class="idx">B</span> The branding</h3>
+            <p>A custom sacred-geometry GRUB boot theme, a Plymouth splash, a branded LightDM greeter, wallpaper and <code>os-release</code> — all baked into the squashfs during the build by chroot hooks, so one command produces the finished, branded, bootable ISO.</p>
           </div>
         </div>
       </div>
@@ -170,13 +199,13 @@
     <!-- ================= GET IT ================= -->
     <section id="get">
       <div class="wrap">
-        <div class="sec-head" data-reveal>
-          <span class="tag">Build it</span>
+        <div class="sec-head">
+          <p class="kicker"><span class="idx">03</span> Build it</p>
           <h2>From source, one command.</h2>
           <p>On a Debian 12 amd64 host with ~30&nbsp;GB free, clone the repo and run the build. It bootstraps the system, installs every layer, bakes the branding, and writes a bootable ISO with a checksum.</p>
         </div>
 
-        <div class="terminal" data-reveal>
+        <div class="terminal panel">
           <div class="terminal-bar">
             <span>bash — build the ISO</span>
             <button class="copy" data-copy="git clone https://github.com/brighteyekid/Pavitra-OS.git
@@ -192,7 +221,7 @@ sudo bash pavitra-os/build-base.sh --clean" data-label="copy">copy</button>
           </div>
         </div>
 
-        <div class="cta cta--spaced" data-reveal>
+        <div class="cta panel">
           <h2>Take it for a boot.</h2>
           <p>Flash the ISO to a USB stick, or boot it in QEMU. Source, build scripts and documentation live in the repo.</p>
           <div class="hero-cta">
@@ -206,10 +235,19 @@ sudo bash pavitra-os/build-base.sh --clean" data-label="copy">copy</button>
 
   <footer class="site-foot">
     <div class="wrap foot-grid">
-      <span class="foot-note">Pavitra OS · built by <a href="https://github.com/brighteyekid" rel="noopener">Chandra Bhayal</a> · <span id="year">2027</span></span>
-      <nav aria-label="Footer">
-        <a href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener">Source</a> ·
-        <a href="https://github.com/brighteyekid/Pavitra-OS/blob/main/README.md" rel="noopener">Docs</a> ·
+      <span class="brand">
+        <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" width="22" height="22">
+          <g stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke">
+            <path d="M4 24 A21.9 21.9 0 0 1 44 24 A21.9 21.9 0 0 1 4 24 Z"/><circle cx="24" cy="24" r="9"/>
+          </g>
+          <path d="M24 19 L29 24 L24 29 L19 24 Z" fill="var(--teal)"/>
+        </svg>
+        <span class="wm">PAVITRA<small>OS</small></span>
+      </span>
+      <span class="foot-note">Built by <a href="https://github.com/brighteyekid" rel="noopener">Chandra Bhayal</a> · <span id="year">2027</span></span>
+      <nav class="foot-nav" aria-label="Footer">
+        <a href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener">Source</a>
+        <a href="https://github.com/brighteyekid/Pavitra-OS/blob/main/README.md" rel="noopener">Docs</a>
         <a href="#top">Top ↑</a>
       </nav>
     </div>

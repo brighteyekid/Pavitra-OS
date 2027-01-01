@@ -4,8 +4,11 @@ Marketing site for [Pavitra OS](https://github.com/brighteyekid/Pavitra-OS).
 Live at **https://pavitra-os.vercel.app/**.
 
 A single static page. No framework, no build step, **zero runtime
-dependencies** — the hero is a real-time 3D ASCII torus rendered to a
-`<canvas>` with hand-written donut math.
+dependencies**. The hero is the brand's sacred-geometry **all-seeing eye**
+(animated inline SVG — vesica, heptagram, orbit) with a real-time **3D ASCII
+torus** rendered to a `<canvas>` inside its iris ("the eye that runs every
+platform"). Two self-hosted type voices: Orbitron for the brand wordmark,
+monospace for everything technical.
 
 ## Files
 
@@ -14,6 +17,7 @@ dependencies** — the hero is a real-time 3D ASCII torus rendered to a
 | `index.html` | The page (semantic, SEO + OpenGraph + JSON-LD) |
 | `style.css` | All styles — terminal aesthetic, mobile-first, fluid type |
 | `main.js` | ASCII torus renderer, copy-to-clipboard, mobile nav |
+| `fonts/` | Self-hosted Orbitron woff2 (brand wordmark) |
 | `404.html` | Styled not-found page |
 | `vercel.json` | Security headers + caching |
 | `robots.txt`, `sitemap.xml` | Crawl hints |

@@ -29,8 +29,9 @@
     function layout() {
       var w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
-      // Target px per column; fewer columns on small screens for speed.
-      var target = w < 480 ? 9.5 : w < 820 ? 8.5 : 7.5;
+      // Target px per column. The canvas is small (it sits in the eye's iris),
+      // so keep it dense enough to read as a torus.
+      var target = w < 150 ? 5.2 : w < 260 ? 5.8 : 6.6;
       cols = Math.max(24, Math.floor(w / target));
       cell = w / cols;
       rows = Math.max(16, Math.floor(h / cell));
