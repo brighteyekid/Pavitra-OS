@@ -452,8 +452,18 @@ main() {
     for arg in "$@"; do
         case "$arg" in
             --clean|--fresh)
-                log_info "Clean build requested — running 'lb clean'."
+                log_info "Clean build requested — resetting live-build state for a fresh bootstrap."
                 ( cd "$BUILD_DIR" && lb clean ) 2>/dev/null || true
+                # A run that aborts mid-chroot leaves stale stage stamps in
+                # .build/: lb then reports "bootstrap already done" while the
+                # chroot/ dir is gone, so every chrooted command dies with
+                # "chroot: /usr/bin/env: No such file or directory" and no
+                # squashfs is produced. Remove the chroot, the binary tree and
+                # ALL stage stamps so bootstrap always re-runs. The package and
+                # bootstrap caches under cache/ are kept, so this does not
+                # re-download the world.
+                rm -rf "$BUILD_DIR/chroot" "$BUILD_DIR/binary" "$BUILD_DIR/.build" 2>/dev/null || true
+                rm -f "$BUILD_DIR/.lock" 2>/dev/null || true
                 ;;
         esac
     done
