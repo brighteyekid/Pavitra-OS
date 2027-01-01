@@ -5,18 +5,35 @@
 # WARNING: This hook takes a VERY LONG TIME (30-120 minutes) to complete
 # All output is logged to /var/log/pavitra-darling-build.log
 # =============================================================================
-set -euo pipefail
 set -x
 
-# Darling is optional: if it cannot build, the hook must skip cleanly and let
-# the ISO finish. Create the marker dir up front so the skip `touch`es below
-# can never fail the whole build under `set -e`.
+# This hook must NEVER abort the image build. Darling is optional and the steps
+# below check their own exit codes and skip cleanly on failure. `set -euo
+# pipefail` defeated that — a failing `cmake | tee` tripped pipefail+errexit and
+# killed the hook (and the whole ISO) before the graceful guard ran — so those
+# options are intentionally NOT set here. A belt-and-suspenders ERR trap turns
+# any unexpected failure into a clean skip + exit 0.
 mkdir -p /var/lib/pavitra
+trap 'echo "[darling] hook error — skipping Darling; the ISO build continues."; mkdir -p /var/lib/pavitra; touch /var/lib/pavitra/darling-build-skipped; exit 0' ERR
 
 LOG_FILE="/var/log/pavitra-darling-build.log"
 DARLING_SRC="/opt/darling-src"
 DARLING_INSTALL="/opt/darling"
 DARLING_BUILD="${DARLING_SRC}/build"
+
+# Darling builds from source (LLVM + Swift + the whole macOS userland): a ~10 GB
+# clone, tens of GB of build output, 1-2 h, and it regularly fails to build
+# against upstream HEAD (e.g. Git-LFS Swift libs, no Swift toolchain). It is OFF
+# by default so the production ISO builds fast and reliably. To bake macOS
+# support into the image, run on a host with ~80 GB free and 16 GB+ RAM and set
+# PAVITRA_BUILD_DARLING=1 in config/hooks (or pin DARLING_COMMIT + SWIFT_TOOLCHAIN).
+if [ "${PAVITRA_BUILD_DARLING:-0}" != "1" ]; then
+    echo "[darling] In-image Darling build is OFF (PAVITRA_BUILD_DARLING != 1)."
+    echo "[darling] This image ships without macOS (.app) support; the other four"
+    echo "[darling] layers (Windows, Android, Linux, Debian) are unaffected."
+    touch /var/lib/pavitra/darling-build-skipped
+    exit 0
+fi
 
 echo "=============================================="
 echo " Pavitra OS — Darling (macOS Compat) Hook"
