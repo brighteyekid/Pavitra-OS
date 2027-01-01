@@ -1,0 +1,16 @@
+#!/bin/sh
+# =============================================================================
+# 00-network-setup.hook.chroot — working DNS for the build chroot
+# Runs first (00- prefix) so later hooks that need the network — Darling's
+# `git clone`, the WineHQ repo/key fetch — can resolve hosts.
+#
+# On an Ubuntu/systemd-resolved host the chroot inherits a resolv.conf that
+# only points at the 127.0.0.53 stub, which is not served inside the chroot,
+# so github.com and dl.winehq.org fail with "Could not resolve host". Point at
+# public resolvers for the duration of the build; the live system regenerates
+# /etc/resolv.conf at boot via NetworkManager.
+# =============================================================================
+set -e
+
+printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > /etc/resolv.conf
+echo "[network-setup] chroot resolv.conf set to public DNS for the build."

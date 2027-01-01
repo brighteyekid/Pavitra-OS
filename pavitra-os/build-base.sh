@@ -8,6 +8,7 @@ set -x
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$SCRIPT_DIR/pavitra-build"
+VERSION="${PAVITRA_VERSION:-1.0}"
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'
 log_info()  { echo -e "${CYAN}[build-base]${NC} $1"; }
@@ -27,13 +28,28 @@ check_prereqs() {
     TOTAL_RAM_GB=$(awk '/MemTotal/ {printf "%d", $2/1024/1024}' /proc/meminfo)
     if [ "$TOTAL_RAM_GB" -lt 8 ]; then
         log_info "WARNING: Only ${TOTAL_RAM_GB} GB RAM. Darling build may fail."
-        log_info "To skip Darling, remove darling-setup.hook.chroot before building."
+        log_info "To skip the macOS layer, re-run with PAVITRA_SKIP_DARLING=1."
     fi
 
-    # Check disk space (warn only — 20 GB recommended but not enforced)
-    AVAIL_GB=$(df -BG "$SCRIPT_DIR" | awk 'NR==2 {gsub("G",""); print $4}')
-    if [ "$AVAIL_GB" -lt 20 ]; then
-        log_info "WARNING: Only ${AVAIL_GB} GB free. 20 GB recommended. Proceeding anyway."
+    # Darling is built from source and roughly doubles the disk footprint.
+    # PAVITRA_SKIP_DARLING=1 moves its hook aside for this build (restored on exit),
+    # which lets the build fit on a smaller disk.
+    DARLING_HOOK="$SCRIPT_DIR/pavitra-build/config/hooks/darling-setup.hook.chroot"
+    if [ "${PAVITRA_SKIP_DARLING:-0}" = "1" ] && [ -f "$DARLING_HOOK" ]; then
+        log_info "PAVITRA_SKIP_DARLING=1 — building without the macOS (Darling) layer."
+        mv "$DARLING_HOOK" "$DARLING_HOOK.skip"
+        trap 'mv "$DARLING_HOOK.skip" "$DARLING_HOOK" 2>/dev/null || true' EXIT
+    fi
+    [ -f "$DARLING_HOOK" ] && NEED_GB=25 || NEED_GB=12
+
+    # Enforce free space up front rather than failing an hour into the build.
+    AVAIL_GB=$(df -BG --output=avail "$SCRIPT_DIR" | awk 'NR==2 {gsub(/[^0-9]/,""); print}')
+    log_info "Free space: ${AVAIL_GB:-?} GB on $(df --output=target "$SCRIPT_DIR" | tail -1) (need ~${NEED_GB} GB)."
+    if [ "${AVAIL_GB:-0}" -lt "$NEED_GB" ]; then
+        log_error "Not enough free space: ${AVAIL_GB:-0} GB < ${NEED_GB} GB."
+        [ -f "$DARLING_HOOK" ] && log_error "Tip: re-run with PAVITRA_SKIP_DARLING=1 to skip the macOS layer (~12 GB)."
+        log_error "Tip: reclaim regenerable caches (e.g. 'cargo clean', 'go clean -cache', 'npm cache clean --force')."
+        exit 1
     fi
 
     log_ok "Prerequisites passed."
@@ -179,7 +195,7 @@ configure_livebuild() {
 create_iso() {
     log_info "Creating bootable ISO with grub-mkrescue..."
     BINARY_DIR="$BUILD_DIR/binary"
-    ISO_OUT="$SCRIPT_DIR/pavitra-os-1.0.iso"
+    ISO_OUT="$SCRIPT_DIR/pavitra-os-${VERSION}-amd64.iso"
 
     if [ ! -d "$BINARY_DIR/live" ]; then
         log_info "ERROR: $BINARY_DIR/live not found — lb build may have failed."
@@ -223,7 +239,8 @@ WRAPPER_EOF
 
     if [ -f "$ISO_OUT" ]; then
         ISO_SIZE=$(du -sh "$ISO_OUT" | cut -f1)
-        log_ok "ISO created: $ISO_OUT ($ISO_SIZE)"
+        ( cd "$SCRIPT_DIR" && sha256sum "$(basename "$ISO_OUT")" > SHA256SUMS )
+        log_ok "ISO created: $ISO_OUT ($ISO_SIZE); checksum in $SCRIPT_DIR/SHA256SUMS"
     else
         log_info "ERROR: ISO not created. Check grub-mkrescue output above."
         return 1
@@ -446,8 +463,20 @@ main() {
     mark_hooks_executable
     run_build
     log_ok "live-build chroot and binary stages complete."
-    create_iso
-    log_ok "Pavitra OS build finished! ISO: $SCRIPT_DIR/pavitra-os-1.0.iso"
+
+    # live-build's iso-hybrid output IS the deliverable; harvest it to the named
+    # path + checksum. Fall back to grub-mkrescue only if lb produced no ISO.
+    ISO_OUT="$SCRIPT_DIR/pavitra-os-${VERSION}-amd64.iso"
+    HYBRID_ISO="$(find "$BUILD_DIR" -maxdepth 3 -name '*.hybrid.iso' -print -quit 2>/dev/null)"
+    if [ -n "$HYBRID_ISO" ]; then
+        mv "$HYBRID_ISO" "$ISO_OUT"
+        ( cd "$SCRIPT_DIR" && sha256sum "$(basename "$ISO_OUT")" > SHA256SUMS )
+        log_ok "ISO: $ISO_OUT ($(du -sh "$ISO_OUT" | cut -f1)); checksum in $SCRIPT_DIR/SHA256SUMS"
+    else
+        log_info "No live-build hybrid ISO found; falling back to grub-mkrescue..."
+        create_iso
+    fi
+    log_ok "Pavitra OS build finished! ISO: $ISO_OUT"
 }
 
 main "$@"

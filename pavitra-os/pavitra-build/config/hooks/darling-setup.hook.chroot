@@ -8,6 +8,11 @@
 set -euo pipefail
 set -x
 
+# Darling is optional: if it cannot build, the hook must skip cleanly and let
+# the ISO finish. Create the marker dir up front so the skip `touch`es below
+# can never fail the whole build under `set -e`.
+mkdir -p /var/lib/pavitra
+
 LOG_FILE="/var/log/pavitra-darling-build.log"
 DARLING_SRC="/opt/darling-src"
 DARLING_INSTALL="/opt/darling"
