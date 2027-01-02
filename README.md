@@ -178,9 +178,6 @@ Pavitra-OS/
 │   │       └── includes.chroot/   Files overlaid into the image
 │   │           └── usr/local/bin/pavitra-app-runner   Format-detecting launcher
 │   ├── build-base.sh              One-command build: bootstrap → branding → bootable ISO
-│   ├── build-final-iso.sh         (legacy) separate ISO generation — build-base.sh now does this
-│   ├── inject-branding.sh         (legacy) post-build squashfs branding — now baked into chroot hooks
-│   ├── rebuild-iso-branded.sh     (legacy) lightweight ISO rebuild after branding
 │   ├── setup-build-env.sh         Host dependency installer
 │   └── test-in-qemu.sh            Wrapper → scripts/test-qemu.sh
 ├── scripts/

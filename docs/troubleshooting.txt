@@ -16,7 +16,7 @@ PROBLEM: lb config fails with "unrecognized option"
 PROBLEM: lb build fails with "debootstrap failed"
   → Ensure you have internet access during the build.
   → Check ./pavitra-os/pavitra-build/build.log (in your clone) for the exact error.
-  → Try: sudo lb clean && sudo bash build-iso.sh
+  → Try: sudo bash build-base.sh --clean  (forces a fresh bootstrap)
 
 PROBLEM: Build fails with "No space left on device"
   → Free disk space. The full build (with Darling) needs ~20 GB.

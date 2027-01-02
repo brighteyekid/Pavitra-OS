@@ -196,7 +196,7 @@ print_summary() {
     echo -e "${GREEN}  Pavitra OS build environment is ready!   ${NC}"
     echo -e "${GREEN}============================================${NC}"
     echo ""
-    echo -e "Next step: run  ${CYAN}sudo bash build-iso.sh${NC}"
+    echo -e "Next step: run  ${CYAN}sudo bash build-base.sh --clean${NC}"
     echo ""
 }
 
