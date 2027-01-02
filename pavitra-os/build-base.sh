@@ -357,11 +357,15 @@ set default=0
 set timeout=5
 set timeout_style=menu
 
-# Load theme
+# Load theme. png is required to decode the theme background (without it GRUB
+# reports "background.png is of unsupported format" and prompts for a keypress);
+# loadfont is required for the themed menu text.
+insmod all_video
 insmod gfxterm
-insmod vbe
+insmod png
 terminal_output gfxterm
 set gfxmode=auto
+loadfont /boot/grub/fonts/unicode.pf2
 
 # Theme path (inside ISO)
 set theme=/boot/grub/themes/pavitra/theme.txt

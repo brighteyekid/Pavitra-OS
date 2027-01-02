@@ -161,21 +161,39 @@ EOF
 install -d /usr/local/bin /etc/xdg/autostart
 cat > /usr/local/bin/pavitra-set-wallpaper << 'WPEOF'
 #!/bin/sh
+# Apply the Pavitra wallpaper for whatever monitor the live session actually
+# has. XFCE keys each backdrop by the real monitor name (e.g. monitorVirtual-1),
+# which is unknown at build time, so setting it at login is the only reliable way.
 W=/usr/share/pavitra-os/wallpaper.png
 [ -f "$W" ] || exit 0
-# Wait for xfdesktop to create the per-monitor backdrop properties.
+
+# Wait until xfdesktop is up, then give it a moment to register its real
+# per-monitor backdrop properties (NOT just the monitor0 one from /etc/skel —
+# matching on "any /last-image" here is what made the old version set the wrong,
+# unused monitor and leave the default wallpaper showing).
 i=0
-while [ $i -lt 15 ]; do
-    props=$(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$')
-    [ -n "$props" ] && break
-    sleep 1; i=$((i + 1))
-done
-for p in $props; do
+while [ $i -lt 20 ] && ! pgrep -x xfdesktop >/dev/null 2>&1; do sleep 1; i=$((i + 1)); done
+sleep 2
+
+# 1) Override every backdrop property xfconf already knows about (covers the
+#    real live monitor, whatever it is named).
+for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$'); do
     xfconf-query -c xfce4-desktop -p "$p" -s "$W" 2>/dev/null
 done
-xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/image-style$' | while read -r s; do
+for s in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/image-style$'); do
     xfconf-query -c xfce4-desktop -p "$s" -s 5 2>/dev/null   # 5 = zoomed
 done
+
+# 2) Also create the key for each connected monitor by its real name, in case
+#    xfdesktop has not registered it yet (xrandr output name -> monitor<name>).
+for m in $(xrandr --listmonitors 2>/dev/null | awk 'NR>1 {print $NF}'); do
+    b="/backdrop/screen0/monitor$m/workspace0"
+    xfconf-query -c xfce4-desktop -p "$b/last-image"  -n -t string -s "$W" 2>/dev/null
+    xfconf-query -c xfce4-desktop -p "$b/last-image"  -s "$W" 2>/dev/null
+    xfconf-query -c xfce4-desktop -p "$b/image-style" -n -t int -s 5 2>/dev/null
+done
+
+xfdesktop --reload 2>/dev/null || true
 WPEOF
 chmod +x /usr/local/bin/pavitra-set-wallpaper
 
