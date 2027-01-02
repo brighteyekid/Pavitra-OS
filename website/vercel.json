@@ -18,7 +18,7 @@
       ]
     },
     {
-      "source": "/(main.js|style.css|logo.svg|logo.png|wallpaper.png|fonts/.*)",
+      "source": "/(main.js|style.css|logo.svg|logo.png|wallpaper.png|hero.webp)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

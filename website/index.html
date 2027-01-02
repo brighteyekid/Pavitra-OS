@@ -4,13 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pavitra OS — Five worlds, one pure desktop.</title>
+  <title>Pavitra OS — Run everything. Pure Linux.</title>
   <meta name="description"
-    content="Pavitra OS is a custom Debian 12 Linux distribution that runs Windows, macOS, Android and native Linux apps behind one drag-and-drop launcher. Bootable on BIOS and UEFI.">
+    content="Pavitra OS is a custom Debian 12 (Bookworm) Linux distribution that runs Windows (.exe), Android (.apk) and native Linux apps behind one drag-and-drop launcher. Built from scratch, bootable on BIOS and UEFI. Free and open source.">
   <link rel="canonical" href="https://pavitra-os.vercel.app/">
-  <meta name="theme-color" content="#efe7d6">
-  <meta name="color-scheme" content="light">
-  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#040506">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="keywords" content="Pavitra OS, Debian 12 distribution, Linux distro, run Windows apps on Linux, run Android apps on Linux, Wine, Waydroid, live-build, custom Linux ISO, open source operating system">
+  <meta name="author" content="Chandra Bhayal">
 
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="icon" type="image/png" sizes="256x256" href="logo.png">
@@ -18,33 +20,51 @@
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pavitra OS">
-  <meta property="og:title" content="Pavitra OS — Five worlds, one pure desktop.">
-  <meta property="og:description"
-    content="A custom Debian 12 Linux distribution that runs Windows, macOS, Android and native Linux apps behind one launcher.">
+  <meta property="og:title" content="Pavitra OS — Run everything. Pure Linux.">
+  <meta property="og:description" content="A custom Debian 12 Linux distribution that runs Windows, Android and native Linux apps behind one launcher. Bootable on BIOS and UEFI.">
   <meta property="og:url" content="https://pavitra-os.vercel.app/">
   <meta property="og:image" content="https://pavitra-os.vercel.app/wallpaper.png">
   <meta property="og:image:width" content="1672">
   <meta property="og:image:height" content="941">
+  <meta property="og:image:alt" content="Pavitra OS — the all-seeing eye over an isometric city, in white linework on black.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Pavitra OS — Five worlds, one pure desktop.">
-  <meta name="twitter:description" content="Run Windows, macOS, Android and Linux apps on one pure Debian desktop.">
+  <meta name="twitter:title" content="Pavitra OS — Run everything. Pure Linux.">
+  <meta name="twitter:description" content="Run Windows, Android and Linux apps on one pure Debian desktop. Free & open source.">
   <meta name="twitter:image" content="https://pavitra-os.vercel.app/wallpaper.png">
 
-  <link rel="preload" href="fonts/fraunces-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="hero.webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Pavitra OS",
-    "operatingSystem": "Debian 12 (Bookworm)",
-    "applicationCategory": "OperatingSystem",
-    "description": "A custom Debian 12 Linux distribution that runs Windows (.exe), macOS (.app), Android (.apk) and native Linux apps behind one drag-and-drop launcher.",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "author": { "@type": "Person", "name": "Chandra Bhayal" },
-    "codeRepository": "https://github.com/brighteyekid/Pavitra-OS",
-    "url": "https://pavitra-os.vercel.app/"
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Pavitra OS",
+        "operatingSystem": "Debian 12 (Bookworm)",
+        "applicationCategory": "OperatingSystem",
+        "description": "A custom Debian 12 Linux distribution that runs Windows (.exe), Android (.apk) and native Linux apps behind one drag-and-drop launcher. Built from scratch with live-build; bootable on BIOS and UEFI.",
+        "operatingSystemRequirements": "x86-64 (amd64), BIOS or UEFI",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Chandra Bhayal", "url": "https://github.com/brighteyekid" },
+        "license": "https://github.com/brighteyekid/Pavitra-OS",
+        "codeRepository": "https://github.com/brighteyekid/Pavitra-OS",
+        "url": "https://pavitra-os.vercel.app/",
+        "softwareVersion": "1.0"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "What is Pavitra OS?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Pavitra OS is a free, open-source Linux distribution built from scratch on Debian 12 (Bookworm). It runs Windows, Android and native Linux applications on one desktop through a single drag-and-drop launcher." } },
+          { "@type": "Question", "name": "How does it run Windows and Android apps?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Each format is handled by a native compatibility layer: Windows .exe through Wine, Android .apk through Waydroid, and native Linux ELF binaries and Debian .deb packages directly. The Pavitra App Runner detects the format and routes the file to the right layer." } },
+          { "@type": "Question", "name": "Is it bootable on real hardware?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. The ISO is a hybrid image with both BIOS and UEFI boot paths, verified in QEMU and on bare metal. Flash it to a USB stick or boot it in a virtual machine." } }
+        ]
+      }
+    ]
   }
   </script>
 </head>
@@ -52,23 +72,25 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
+  <!-- boot-sequence reveal (JS fills + dismisses; no-JS users never see it) -->
+  <div id="boot" hidden aria-hidden="true"><div class="boot-term" id="boot-term"></div></div>
+
   <header class="site-head">
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="Pavitra OS home">
-        <svg viewBox="0 0 48 48" aria-hidden="true" fill="none">
-          <g stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke">
-            <path d="M4 24 A21.9 21.9 0 0 1 44 24 A21.9 21.9 0 0 1 4 24 Z"/>
-            <circle cx="24" cy="24" r="8"/>
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke">
+            <path d="M4 24 A21.9 21.9 0 0 1 44 24 A21.9 21.9 0 0 1 4 24 Z"/><circle cx="24" cy="24" r="8.5"/>
           </g>
-          <path d="M24 19 L29 24 L24 29 L19 24 Z" fill="var(--teal-deep)"/>
+          <path d="M24 18.5 L29.5 24 L24 29.5 L18.5 24 Z" fill="currentColor"/>
         </svg>
-        <span class="wm">Pavitra <i>OS</i></span>
+        <span class="wm">Pavitra&nbsp;OS</span>
       </a>
       <nav id="nav-menu" class="nav-menu" aria-label="Primary">
         <a href="#layers">Layers</a>
         <a href="#build">Engineering</a>
         <a href="#get">Get it</a>
-        <a class="btn" href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener">GitHub</a>
+        <a class="nav-cta" href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener">GitHub</a>
       </nav>
       <button class="nav-toggle" data-nav-toggle aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">≡</button>
     </div>
@@ -77,119 +99,78 @@
   <main id="main">
     <!-- ================= HERO ================= -->
     <section class="hero" id="top">
-      <div class="wrap">
-        <div class="dateline">
-          <span class="cap">Issue 01</span>
-          <span class="cap">Debian 12 · Bookworm</span>
-          <span class="cap">Built from scratch</span>
+      <div class="hero-bg"><img src="hero.webp" alt="Pavitra OS wallpaper: a sacred-geometry eye over an isometric wireframe city, white linework on black" width="1672" height="941"></div>
+      <div class="hero-scan" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <p class="eyebrow rise d1">
+          <span class="tag"><b>v1.0.0</b> — Bookworm</span>
+          <span class="tag">Debian&nbsp;12 · amd64</span>
+          <span class="tag">BIOS · UEFI</span>
+        </p>
+        <h1 class="rise d2">Run everything.<br><span class="teal">Pure&nbsp;Linux.</span></h1>
+        <p class="lede rise d3">
+          Pavitra OS is a Debian&nbsp;12 distribution built from scratch. Drop a
+          Windows, Android or Linux app on one launcher — it reads the format
+          and runs it. No dual-boot. No virtual machine.
+        </p>
+        <div class="hero-cta rise d4">
+          <a class="btn btn--primary" href="#get"><span class="k">▸</span> Build the ISO</a>
+          <a class="btn" href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener">View source</a>
         </div>
-
-        <div class="hero-grid">
-          <div>
-            <h1>Five worlds,<br><i>one pure desktop.</i></h1>
-            <p class="lede">
-              Pavitra OS is a Debian&nbsp;12 distribution built from scratch.
-              Drop any app — Windows, macOS, Android or Linux — onto one
-              launcher; it reads the format and runs it. No dual-boot. No
-              virtual machine.
-            </p>
-            <div class="hero-cta">
-              <a class="btn btn--primary" href="#get">Build the ISO</a>
-              <a class="btn" href="#layers">See the layers</a>
-            </div>
-          </div>
-
-          <figure class="figure">
-            <div class="medallion-wrap" data-tilt>
-              <svg class="medallion" viewBox="0 0 600 600" role="img" aria-label="The Pavitra OS seal — a papercut eye of layered worlds" xmlns="http://www.w3.org/2000/svg">
-                <g class="pc-ticks" stroke="var(--ink)" stroke-opacity="0.35" vector-effect="non-scaling-stroke"><line x1="552.00" y1="300.00" x2="568.00" y2="300.00"/><line x1="554.08" y1="344.80" x2="561.96" y2="346.19"/><line x1="542.44" y1="388.24" x2="549.96" y2="390.98"/><line x1="518.24" y1="426.00" x2="532.09" y2="434.00"/><line x1="497.64" y1="465.84" x2="503.77" y2="470.98"/><line x1="465.84" y1="497.64" x2="470.98" y2="503.77"/><line x1="426.00" y1="518.24" x2="434.00" y2="532.09"/><line x1="388.24" y1="542.44" x2="390.98" y2="549.96"/><line x1="344.80" y1="554.08" x2="346.19" y2="561.96"/><line x1="300.00" y1="552.00" x2="300.00" y2="568.00"/><line x1="255.20" y1="554.08" x2="253.81" y2="561.96"/><line x1="211.76" y1="542.44" x2="209.02" y2="549.96"/><line x1="174.00" y1="518.24" x2="166.00" y2="532.09"/><line x1="134.16" y1="497.64" x2="129.02" y2="503.77"/><line x1="102.36" y1="465.84" x2="96.23" y2="470.98"/><line x1="81.76" y1="426.00" x2="67.91" y2="434.00"/><line x1="57.56" y1="388.24" x2="50.04" y2="390.98"/><line x1="45.92" y1="344.80" x2="38.04" y2="346.19"/><line x1="48.00" y1="300.00" x2="32.00" y2="300.00"/><line x1="45.92" y1="255.20" x2="38.04" y2="253.81"/><line x1="57.56" y1="211.76" x2="50.04" y2="209.02"/><line x1="81.76" y1="174.00" x2="67.91" y2="166.00"/><line x1="102.36" y1="134.16" x2="96.23" y2="129.02"/><line x1="134.16" y1="102.36" x2="129.02" y2="96.23"/><line x1="174.00" y1="81.76" x2="166.00" y2="67.91"/><line x1="211.76" y1="57.56" x2="209.02" y2="50.04"/><line x1="255.20" y1="45.92" x2="253.81" y2="38.04"/><line x1="300.00" y1="48.00" x2="300.00" y2="32.00"/><line x1="344.80" y1="45.92" x2="346.19" y2="38.04"/><line x1="388.24" y1="57.56" x2="390.98" y2="50.04"/><line x1="426.00" y1="81.76" x2="434.00" y2="67.91"/><line x1="465.84" y1="102.36" x2="470.98" y2="96.23"/><line x1="497.64" y1="134.16" x2="503.77" y2="129.02"/><line x1="542.44" y1="211.76" x2="549.96" y2="209.02"/><line x1="554.08" y1="255.20" x2="561.96" y2="253.81"/></g>
-                <circle class="pc-plate" cx="300" cy="300" r="248" fill="var(--paper-3)"/>
-                <circle class="pc-ring" cx="300" cy="300" r="212" fill="var(--paper-2)"/>
-                <path class="pc-lens" d="M 94.00 300.00 A 216.45 216.45 0 0 1 506.00 300.00 A 216.45 216.45 0 0 1 94.00 300.00 Z" fill="var(--teal-deep)"/>
-                <circle class="pc-iris" cx="300" cy="300" r="120" fill="var(--teal)"/>
-                <path class="pc-star" d="M 300.00 150.00 L 365.08 435.15 L 182.73 206.48 L 446.24 333.38 L 153.76 333.38 L 417.27 206.48 L 234.92 435.15 L 300.00 150.00 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-                <circle cx="300" cy="300" r="120" fill="none" stroke="var(--ink)" stroke-opacity="0.5" vector-effect="non-scaling-stroke"/>
-                <path class="pc-pupil" d="M 300 278 L 322 300 L 300 322 L 278 300 Z" fill="var(--ink)"/>
-              </svg>
-            </div>
-            <figcaption class="figcap"><b>Fig. 01</b> — The seal: five layers, one eye.</figcaption>
-          </figure>
-        </div>
+        <p class="hero-status rise d5"><span class="dot"></span> System ready · four native layers · boots anywhere</p>
       </div>
     </section>
 
-    <div class="torn" aria-hidden="true">
-      <svg viewBox="0 0 1440 44" preserveAspectRatio="none"><path d="M 0 44 L 0 28.0 L 24 32.7 L 48 21.7 L 72 34.4 L 96 24.2 L 120 28.0 L 144 34.7 L 168 24.8 L 192 35.2 L 216 26.5 L 240 34.5 L 264 34.0 L 288 26.7 L 312 17.8 L 336 33.3 L 360 31.1 L 384 22.2 L 408 15.2 L 432 23.3 L 456 27.3 L 480 14.5 L 504 35.0 L 528 17.1 L 552 29.6 L 576 32.8 L 600 33.4 L 624 29.2 L 648 18.0 L 672 32.0 L 696 23.2 L 720 21.9 L 744 27.8 L 768 23.9 L 792 34.6 L 816 34.7 L 840 31.5 L 864 21.0 L 888 26.6 L 912 29.1 L 936 23.1 L 960 26.0 L 984 29.4 L 1008 18.5 L 1032 20.6 L 1056 30.6 L 1080 23.4 L 1104 24.4 L 1128 16.7 L 1152 20.0 L 1176 29.7 L 1200 14.4 L 1224 33.4 L 1248 26.8 L 1272 19.3 L 1296 32.7 L 1320 25.2 L 1344 35.1 L 1368 21.3 L 1392 19.2 L 1416 23.4 L 1440 28.0 L 1440 44 Z" fill="var(--paper-2)"/></svg>
-    </div>
-
     <!-- ================= LAYERS ================= -->
-    <section class="band" id="layers">
+    <section id="layers">
       <div class="wrap">
-        <div class="sec-head">
-          <p class="cap">Compatibility · <b>Fig. 02</b></p>
-          <h2>Five native layers, <i>stacked.</i></h2>
-          <p>Every format is handled by a real compatibility layer — not an emulator shell. The launcher reads the file and hands it to the right one.</p>
+        <hr class="sec-line reveal">
+        <div class="sec-head reveal d1">
+          <p class="tag">// Compatibility</p>
+          <h2>Four worlds, one desktop.</h2>
+          <p>Every format is handled by a real compatibility layer — not an emulator shell. The Pavitra App Runner reads the file and hands it to the right one.</p>
         </div>
 
-        <div class="strata">
-          <div class="stratum">
-            <span class="bar" aria-hidden="true"></span>
-            <span class="n">L1</span>
-            <span><h3>Windows</h3><span class="sub">Win32 apps &amp; installers</span></span>
+        <div class="layers reveal d2">
+          <div class="layer">
+            <span class="ix">L1</span>
+            <span class="name">Windows<small>Win32 apps &amp; installers</small></span>
             <span class="fmt">.exe · <b>Wine</b></span>
           </div>
-          <div class="stratum">
-            <span class="bar" aria-hidden="true"></span>
-            <span class="n">L2</span>
-            <span><h3>macOS</h3><span class="sub">Mac application bundles</span></span>
-            <span class="fmt">.app · <b>Darling</b></span>
-          </div>
-          <div class="stratum">
-            <span class="bar" aria-hidden="true"></span>
-            <span class="n">L3</span>
-            <span><h3>Android</h3><span class="sub">Mobile apps &amp; games</span></span>
+          <div class="layer">
+            <span class="ix">L2</span>
+            <span class="name">Android<small>Mobile apps &amp; games</small></span>
             <span class="fmt">.apk · <b>Waydroid</b></span>
           </div>
-          <div class="stratum">
-            <span class="bar" aria-hidden="true"></span>
-            <span class="n">L4</span>
-            <span><h3>Linux</h3><span class="sub">Native ELF binaries, 32 &amp; 64-bit</span></span>
+          <div class="layer">
+            <span class="ix">L3</span>
+            <span class="name">Linux<small>Native ELF binaries, 32 &amp; 64-bit</small></span>
             <span class="fmt">ELF · <b>native</b></span>
           </div>
-          <div class="stratum">
-            <span class="bar" aria-hidden="true"></span>
-            <span class="n">L5</span>
-            <span><h3>Debian</h3><span class="sub">System packages</span></span>
+          <div class="layer">
+            <span class="ix">L4</span>
+            <span class="name">Debian<small>System packages</small></span>
             <span class="fmt">.deb · <b>gdebi</b></span>
           </div>
         </div>
-
-        <p class="runner"><b>Pavitra App Runner</b><span>— a Python/GTK3 launcher that reads the format and routes it to the right layer.</span></p>
-      </div>
-    </section>
-
-    <!-- ================= PULL QUOTE ================= -->
-    <section>
-      <div class="wrap">
-        <div class="pull">
-          <blockquote>No dual-boot. No virtual machine. One desktop that speaks every format.</blockquote>
-          <span class="by">The Pavitra thesis</span>
-        </div>
+        <p class="note reveal d3"><b>Pavitra App Runner</b> — a Python/GTK3 launcher that reads the format and routes it to the right layer.
+          <span class="badge">macOS (.app) · roadmap</span></p>
       </div>
     </section>
 
     <!-- ================= ENGINEERING ================= -->
-    <section class="band" id="build">
+    <section id="build">
       <div class="wrap">
-        <div class="sec-head center">
-          <p class="cap">Engineering</p>
-          <h2>Assembled from a Debian 12 <i>minimal.</i></h2>
+        <hr class="sec-line reveal">
+        <div class="sec-head reveal d1">
+          <p class="tag">// Under the hood</p>
+          <h2>Assembled from a Debian 12 minimal, up.</h2>
           <p>Not a reskin. A reproducible image built with <code>live-build</code>, branded end to end, and verified to boot on real firmware.</p>
         </div>
 
         <div class="grid-2">
-          <div class="card">
-            <h3>The image</h3>
+          <div class="card reveal d1">
+            <h3><span class="teal">A</span> The image</h3>
             <ul class="speclist">
               <li><b>Base</b> Debian 12 (Bookworm) minimal, amd64</li>
               <li><b>Build</b> live-build · squashfs · chroot hooks</li>
@@ -198,9 +179,9 @@
               <li><b>Verified</b> QEMU (SeaBIOS + OVMF) &amp; bare metal</li>
             </ul>
           </div>
-          <div class="card">
-            <h3>The branding</h3>
-            <p>A custom papercut GRUB boot theme, a Plymouth splash, a branded LightDM greeter, wallpaper and <code>os-release</code> — all baked into the squashfs during the build by chroot hooks. One command produces the finished, branded, bootable ISO.</p>
+          <div class="card reveal d2">
+            <h3><span class="teal">B</span> The branding</h3>
+            <p>A custom sacred-geometry GRUB boot theme, a Plymouth splash, a branded LightDM greeter, wallpaper and <code>os-release</code> — all baked into the squashfs during the build by chroot hooks. One command produces the finished, branded, bootable ISO.</p>
           </div>
         </div>
       </div>
@@ -209,15 +190,16 @@
     <!-- ================= GET IT ================= -->
     <section id="get">
       <div class="wrap">
-        <div class="sec-head center">
-          <p class="cap">Get it · <b>Fig. 03</b></p>
-          <h2>From source, <i>one command.</i></h2>
+        <hr class="sec-line reveal">
+        <div class="sec-head reveal d1">
+          <p class="tag">// Build it</p>
+          <h2>From source, one command.</h2>
           <p>On a Debian 12 amd64 host with ~30&nbsp;GB free, clone the repo and run the build. It bootstraps the system, installs every layer, bakes the branding, and writes a bootable ISO with a checksum.</p>
         </div>
 
-        <div class="terminal">
+        <div class="terminal reveal d2">
           <div class="terminal-bar">
-            <span>build the iso</span>
+            <span class="t">build the iso</span>
             <button class="copy" data-copy="git clone https://github.com/brighteyekid/Pavitra-OS.git
 cd Pavitra-OS
 sudo bash pavitra-os/setup-build-env.sh
@@ -231,11 +213,11 @@ sudo bash pavitra-os/build-base.sh --clean" data-label="copy">copy</button>
           </div>
         </div>
 
-        <div class="cta">
-          <h2>Take it for a <i>boot.</i></h2>
+        <div class="cta reveal d3 gap-top">
+          <h2>Take it for a boot.</h2>
           <p>Flash the ISO to a USB stick, or boot it in QEMU. Source, build scripts and documentation live in the repo.</p>
           <div class="hero-cta">
-            <a class="btn btn--primary" href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener">View the repository</a>
+            <a class="btn btn--primary" href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener"><span class="k">▸</span> View the repository</a>
             <a class="btn" href="https://github.com/brighteyekid/Pavitra-OS/blob/main/README.md" rel="noopener">Read the docs</a>
           </div>
         </div>
@@ -244,8 +226,8 @@ sudo bash pavitra-os/build-base.sh --clean" data-label="copy">copy</button>
   </main>
 
   <footer class="site-foot">
-    <div class="wrap foot-grid">
-      <p class="colophon">Pavitra OS — a custom Debian 12 distribution. Set in Fraunces &amp; monospace. Built by <a href="https://github.com/brighteyekid" rel="noopener">Chandra Bhayal</a>, <span id="year">2027</span>.</p>
+    <div class="wrap foot">
+      <p class="colophon">Pavitra OS — a custom Debian 12 distribution. Built by <a href="https://github.com/brighteyekid" rel="noopener">Chandra Bhayal</a>. <span id="year">2027</span> · Free &amp; open source.</p>
       <nav class="foot-nav" aria-label="Footer">
         <a href="https://github.com/brighteyekid/Pavitra-OS" rel="noopener">Source</a>
         <a href="https://github.com/brighteyekid/Pavitra-OS/blob/main/README.md" rel="noopener">Docs</a>

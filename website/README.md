@@ -4,25 +4,24 @@ Marketing site for [Pavitra OS](https://github.com/brighteyekid/Pavitra-OS).
 Live at **https://pavitra-os.vercel.app/**.
 
 A single static page. No framework, no build step, **zero runtime
-dependencies**. The design is **editorial papercut**: a print/magazine
-layout rendered as layered cut paper, because the thesis is layers — Pavitra
-stacks five worlds into one system. The seal is an inline-SVG **papercut
-eye** (stacked kraft → paper → teal lens → iris → heptagram, each lifted by a
-warm drop-shadow), and the five compatibility layers are drawn as stacked
-paper strata. Two type voices: **Fraunces** (self-hosted, the display serif)
-and monospace (the technical voice). No canvas, no external fonts or CDNs.
+dependencies**, no external fonts or CDNs. The design is a **dark technical
+schematic** pulled from the OS wallpaper: white linework on void black, teal
+only where something is "alive", one monospace voice. The hero is a one-time
+**boot-sequence reveal** — the machine mounts its compatibility layers, prints
+`SYSTEM READY`, then wipes to reveal the wallpaper — after which sections fade
+in on scroll. All motion respects `prefers-reduced-motion`.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The page (semantic, SEO + OpenGraph + JSON-LD) |
-| `style.css` | All styles — editorial papercut, mobile-first, fluid type |
-| `main.js` | Copy-to-clipboard, mobile nav, subtle seal tilt |
-| `fonts/` | Self-hosted Fraunces woff2 (display) + its OFL licence |
+| `index.html` | The page (semantic, SEO + OpenGraph + JSON-LD incl. FAQ) |
+| `style.css` | All styles — dark schematic, mobile-first, fluid type |
+| `main.js` | Boot reveal, scroll reveals, copy-to-clipboard, mobile nav |
 | `404.html` | Styled not-found page |
 | `vercel.json` | Security headers + caching |
 | `robots.txt`, `sitemap.xml` | Crawl hints |
+| `hero.webp` | Optimised hero background (from the wallpaper) |
 | `logo.svg`, `logo.png`, `wallpaper.png` | Icons / OG image |
 
 ## Develop
@@ -45,9 +44,10 @@ Static deploy on Vercel (root = this folder). `vercel.json` sets:
 
 ## Accessibility & performance
 
-- Respects `prefers-reduced-motion` (the seal tilt and all hover motion
-  switch off).
-- The seal tilt runs only on fine pointers and is a throttled transform;
-  nothing animates on load.
-- Content is fully visible without JavaScript; JS only enhances.
+- Respects `prefers-reduced-motion`: the boot sequence, drift, scan and all
+  scroll reveals are skipped and content shows immediately.
+- The boot sequence plays once per tab session (`sessionStorage`); repeat
+  navigations go straight to the page.
+- Content is fully visible without JavaScript and to crawlers; JS only
+  enhances (the reveal-hiding is gated on a `.js` class set at runtime).
 - Skip link, visible focus rings, keyboard-reachable mobile nav.
