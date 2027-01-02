@@ -232,8 +232,7 @@ def spawn(plan: Plan) -> subprocess.Popen:
     if plan.layer == ANDROID:
         compositor = shutil.which("cage") or shutil.which("weston")
         if compositor:
-            inner = " ".join(plan.command)  # argv is all-literal, no filename here
-            # cage/weston run one program; pass Waydroid's argv after the flag.
+            # cage/weston run one program; pass Waydroid's all-literal argv after the flag.
             if compositor.endswith("cage"):
                 return subprocess.Popen([compositor, "-s", "--", *plan.command], shell=False)
             return subprocess.Popen([compositor, "--", *plan.command], shell=False)
@@ -245,7 +244,7 @@ def run_gui(initial: list[str]) -> int:
     import gi
 
     gi.require_version("Gtk", "3.0")
-    from gi.repository import GLib, Gtk  # noqa: E402
+    from gi.repository import GLib, Gtk
 
     class Window(Gtk.Window):
         def __init__(self) -> None:

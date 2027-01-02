@@ -5,6 +5,10 @@
 # WARNING: This hook takes a VERY LONG TIME (30-120 minutes) to complete
 # All output is logged to /var/log/pavitra-darling-build.log
 # =============================================================================
+# The Darling steps cd into the clone/build dirs; a failed cd is caught by the
+# ERR trap below (clean skip + exit 0), so SC2164's "cd ... || exit" would
+# defeat that graceful-skip design. Disable it for this file.
+# shellcheck disable=SC2164
 set -x
 
 # This hook must NEVER abort the image build. Darling is optional and the steps

@@ -28,13 +28,15 @@ jobs:
 
       - name: Build ISO
         working-directory: pavitra-os
+        shell: bash
         env:
           PAVITRA_VERSION: ${{ github.event.inputs.version || '1.0' }}
         run: |
           set -euo pipefail
-          # build-base.sh drives lb config/lb build for the chroot + binary tree.
-          ./build-base.sh
-          ./build-final-iso.sh
+          # build-base.sh bootstraps the chroot, bakes the branding, and assembles
+          # the bootable ISO itself (its create_iso step) — one command, no extra
+          # legacy ISO pass.
+          ./build-base.sh --clean
 
       - name: Generate package manifest
         working-directory: pavitra-os
