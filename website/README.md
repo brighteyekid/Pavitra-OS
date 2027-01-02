@@ -9,7 +9,10 @@ schematic** pulled from the OS wallpaper: white linework on void black, teal
 only where something is "alive", one monospace voice. The hero is a one-time
 **boot-sequence reveal** — the machine mounts its compatibility layers, prints
 `SYSTEM READY`, then wipes to reveal the wallpaper — after which sections fade
-in on scroll. All motion respects `prefers-reduced-motion`.
+in on scroll. The compatibility section is an **interactive App Runner**: pick
+a file format and the output pane types out the detect → route → run sequence
+for that layer (Wine / Waydroid / native / gdebi). All motion respects
+`prefers-reduced-motion`; the runner pre-fills its first result with no motion.
 
 ## Files
 
@@ -17,7 +20,7 @@ in on scroll. All motion respects `prefers-reduced-motion`.
 | --- | --- |
 | `index.html` | The page (semantic, SEO + OpenGraph + JSON-LD incl. FAQ) |
 | `style.css` | All styles — dark schematic, mobile-first, fluid type |
-| `main.js` | Boot reveal, scroll reveals, copy-to-clipboard, mobile nav |
+| `main.js` | Boot reveal, interactive App Runner, scroll reveals, copy, mobile nav |
 | `404.html` | Styled not-found page |
 | `vercel.json` | Security headers + caching |
 | `robots.txt`, `sitemap.xml` | Crawl hints |

@@ -66,6 +66,57 @@
     reveals.forEach(function (el) { io.observe(el); });
   }
 
+  /* ---- App Runner (interactive compatibility demo) -------------------- */
+  (function () {
+    var list = doc.querySelector(".runner-list");
+    var pre = doc.querySelector("[data-runner-pre]");
+    var statusEl = doc.querySelector("[data-runner-status]");
+    if (!list || !pre) return;
+    // [class, text] per line; class p=prompt, d=detail, ok=success
+    var SEQ = {
+      win: [["p", "$ open app.exe"], ["d", "  detect  PE32 executable · MS Windows"], ["d", "  route   Wine compatibility layer"], ["d", "  exec    wine app.exe"], ["ok", "  \u25B8 app.exe running"]],
+      android: [["p", "$ open game.apk"], ["d", "  detect  Android package · APK"], ["d", "  route   Waydroid container"], ["d", "  exec    waydroid app launch game"], ["ok", "  \u25B8 game running"]],
+      linux: [["p", "$ open ./tool"], ["d", "  detect  ELF 64-bit LSB executable"], ["d", "  route   native exec"], ["d", "  exec    ./tool"], ["ok", "  \u25B8 tool running"]],
+      deb: [["p", "$ open pkg.deb"], ["d", "  detect  Debian binary package"], ["d", "  route   gdebi installer"], ["d", "  exec    gdebi-gtk pkg.deb"], ["ok", "  \u25B8 pkg installed"]]
+    };
+    var tabs = [].slice.call(list.querySelectorAll(".layer"));
+    var timer = null;
+    function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+    function lineSpan(l) { return '<span class="' + l[0] + '">' + esc(l[1]) + "</span>"; }
+    function setStatus(running) {
+      if (!statusEl) return;
+      statusEl.textContent = running ? "● running" : "● ready";
+      statusEl.classList.toggle("is-run", running);
+    }
+    function render(key, animate) {
+      var seq = SEQ[key]; if (!seq) return;
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (!animate) { pre.innerHTML = seq.map(lineSpan).join("\n"); setStatus(true); return; }
+      setStatus(false);
+      var i = 0, cur = '<span class="runner-cur"></span>';
+      (function step() {
+        pre.innerHTML = seq.slice(0, i + 1).map(lineSpan).join("\n") + (i < seq.length - 1 ? "\n" + cur : "");
+        if (i >= seq.length - 1) { setStatus(true); return; }
+        i++; timer = setTimeout(step, seq[i - 1][0] === "p" ? 260 : 300);
+      })();
+    }
+    function select(tab, animate) {
+      tabs.forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+      render(tab.getAttribute("data-layer"), animate);
+    }
+    tabs.forEach(function (tab, idx) {
+      tab.addEventListener("click", function () { select(tab, !reduce); });
+      tab.addEventListener("keydown", function (e) {
+        var n = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+        if (!n) return;
+        e.preventDefault();
+        var next = tabs[(idx + n + tabs.length) % tabs.length];
+        next.focus(); select(next, !reduce);
+      });
+    });
+    render("win", false); // pre-fill first layer's end state, no motion on load
+  })();
+
   /* ---- Copy build command --------------------------------------------- */
   doc.querySelectorAll("[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () {

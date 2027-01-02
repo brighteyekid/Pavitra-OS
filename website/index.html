@@ -128,32 +128,38 @@
         <div class="sec-head reveal d1">
           <p class="tag">// Compatibility</p>
           <h2>Four worlds, one desktop.</h2>
-          <p>Every format is handled by a real compatibility layer — not an emulator shell. The Pavitra App Runner reads the file and hands it to the right one.</p>
+          <p>Drop a file on the <b>Pavitra App Runner</b> and it reads the format, then hands it to a real compatibility layer — not an emulator shell. Pick a file below and watch it run.</p>
         </div>
 
-        <div class="layers reveal d2">
-          <div class="layer">
-            <span class="ix">L1</span>
-            <span class="name">Windows<small>Win32 apps &amp; installers</small></span>
-            <span class="fmt">.exe · <b>Wine</b></span>
+        <div class="runner reveal d2">
+          <div class="runner-list" role="tablist" aria-label="Pick a file format to run">
+            <button class="layer" type="button" data-layer="win" role="tab" aria-selected="true" aria-controls="runner-out">
+              <span class="ix">L1</span>
+              <span class="name">app.exe<small>Windows · Win32 apps &amp; installers</small></span>
+              <span class="fmt">→ <b>Wine</b></span>
+            </button>
+            <button class="layer" type="button" data-layer="android" role="tab" aria-selected="false" aria-controls="runner-out">
+              <span class="ix">L2</span>
+              <span class="name">game.apk<small>Android · mobile apps &amp; games</small></span>
+              <span class="fmt">→ <b>Waydroid</b></span>
+            </button>
+            <button class="layer" type="button" data-layer="linux" role="tab" aria-selected="false" aria-controls="runner-out">
+              <span class="ix">L3</span>
+              <span class="name">./tool<small>Linux · native ELF, 32 &amp; 64-bit</small></span>
+              <span class="fmt">→ <b>native</b></span>
+            </button>
+            <button class="layer" type="button" data-layer="deb" role="tab" aria-selected="false" aria-controls="runner-out">
+              <span class="ix">L4</span>
+              <span class="name">pkg.deb<small>Debian · system packages</small></span>
+              <span class="fmt">→ <b>gdebi</b></span>
+            </button>
           </div>
-          <div class="layer">
-            <span class="ix">L2</span>
-            <span class="name">Android<small>Mobile apps &amp; games</small></span>
-            <span class="fmt">.apk · <b>Waydroid</b></span>
-          </div>
-          <div class="layer">
-            <span class="ix">L3</span>
-            <span class="name">Linux<small>Native ELF binaries, 32 &amp; 64-bit</small></span>
-            <span class="fmt">ELF · <b>native</b></span>
-          </div>
-          <div class="layer">
-            <span class="ix">L4</span>
-            <span class="name">Debian<small>System packages</small></span>
-            <span class="fmt">.deb · <b>gdebi</b></span>
+          <div class="runner-out" id="runner-out" role="tabpanel" aria-label="App Runner output">
+            <div class="runner-bar"><span class="t">pavitra app runner</span><span class="runner-status" data-runner-status>● ready</span></div>
+            <pre class="runner-pre" data-runner-pre aria-live="polite"></pre>
           </div>
         </div>
-        <p class="note reveal d3"><b>Pavitra App Runner</b> — a Python/GTK3 launcher that reads the format and routes it to the right layer.
+        <p class="note reveal d3"><b>Pavitra App Runner</b> — a Python/GTK3 drag-and-drop launcher. One window for every format.
           <span class="badge">macOS (.app) · roadmap</span></p>
       </div>
     </section>

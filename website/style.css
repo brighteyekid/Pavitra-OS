@@ -171,19 +171,35 @@ body.js .reveal.d3.in { transition-delay: 0.24s; } body.js .reveal.d4.in { trans
 @media (prefers-reduced-motion: reduce) { body.js .reveal { opacity: 1; transform: none; } }
 
 /* =============================================================================
- * Layers (four) — a schematic stack
+ * App Runner — interactive: pick a file (left), watch it run (right)
  * ========================================================================== */
-.layers { display: grid; gap: 0; border: 1px solid var(--line); }
-.layer { display: grid; grid-template-columns: 4ch 1fr auto; align-items: center; gap: 1.2rem;
-  padding: 1.25rem clamp(1.1rem, 3vw, 1.8rem); border-top: 1px solid var(--line);
-  transition: background 0.2s; }
+.runner { display: grid; grid-template-columns: 1fr; gap: clamp(1rem, 2.5vw, 1.4rem); align-items: stretch; }
+.runner-list { display: grid; gap: 0; border: 1px solid var(--line); align-self: start; }
+.layer { display: grid; grid-template-columns: 3.4ch 1fr auto; align-items: center; gap: 1rem; width: 100%;
+  font: inherit; text-align: left; color: var(--ink); background: transparent; cursor: pointer;
+  padding: 1.1rem clamp(1.1rem, 3vw, 1.6rem); border: 0; border-top: 1px solid var(--line);
+  border-left: 2px solid transparent; transition: background 0.18s, border-color 0.18s; }
 .layer:first-child { border-top: 0; }
-.layer:hover { background: rgba(47,212,191,0.045); }
+.layer:hover { background: rgba(47,212,191,0.05); }
+.layer[aria-selected="true"] { background: rgba(47,212,191,0.08); border-left-color: var(--teal); }
 .layer .ix { color: var(--faint); font-size: var(--s--1); }
+.layer[aria-selected="true"] .ix { color: var(--teal); }
 .layer .name { font-size: var(--s-1); }
 .layer .name small { display: block; color: var(--dim); font-size: var(--s--1); letter-spacing: 0; }
 .layer .fmt { font-size: var(--s--1); color: var(--dim); white-space: nowrap; }
 .layer .fmt b { color: var(--teal); font-weight: 400; }
+
+.runner-out { border: 1px solid var(--line-2); background: #060809; display: flex; flex-direction: column; min-height: 15rem; }
+.runner-bar { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); }
+.runner-bar .t { font-size: var(--s--1); letter-spacing: 0.1em; color: var(--faint); }
+.runner-status { font-size: var(--s--1); letter-spacing: 0.06em; color: var(--dim); }
+.runner-status.is-run { color: var(--teal); text-shadow: 0 0 10px var(--glow); }
+.runner-pre { margin: 0; padding: 1.1rem clamp(1rem, 3vw, 1.4rem); font-size: var(--s-0); line-height: 1.95;
+  white-space: pre-wrap; flex: 1; }
+.runner-pre .p { color: var(--teal); } .runner-pre .d { color: var(--dim); } .runner-pre .ok { color: var(--teal); }
+.runner-cur { display: inline-block; width: 0.55em; height: 1em; background: var(--teal); vertical-align: -0.15em;
+  animation: blink 1s steps(1) infinite; box-shadow: 0 0 8px var(--glow); }
+
 .note { margin-top: 1.4rem; color: var(--dim); font-size: var(--s-0); }
 .note b { color: var(--ink); font-weight: 400; }
 .badge { display: inline-block; margin-left: 0.6ch; padding: 0.1em 0.7em; border: 1px solid var(--line-2);
@@ -240,6 +256,7 @@ body.js .reveal.d3.in { transition-delay: 0.24s; } body.js .reveal.d4.in { trans
  * ========================================================================== */
 @media (min-width: 840px) {
   .grid-2 { grid-template-columns: 1fr 1fr; }
+  .runner { grid-template-columns: 1.05fr 1fr; }
 }
 @media (max-width: 720px) {
   .nav-toggle { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 38px;
@@ -254,5 +271,5 @@ body.js .reveal.d3.in { transition-delay: 0.24s; } body.js .reveal.d4.in { trans
 @media (prefers-reduced-motion: reduce) {
   .hero-bg img, body.booted .hero-bg img, body.booted .dot { animation: none; }
   .rise, body.booted .rise { opacity: 1; transform: none; transition: none; }
-  .boot-cursor { animation: none; }
+  .boot-cursor, .runner-cur { animation: none; }
 }
