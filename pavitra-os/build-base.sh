@@ -24,30 +24,23 @@ check_prereqs() {
     [ "$EUID" -eq 0 ] || { log_error "Must run as root."; exit 1; }
     command -v lb &>/dev/null || { log_error "live-build (lb) not found. Run setup-build-env.sh first."; exit 1; }
 
-    # Check RAM for Darling build
-    TOTAL_RAM_GB=$(awk '/MemTotal/ {printf "%d", $2/1024/1024}' /proc/meminfo)
-    if [ "$TOTAL_RAM_GB" -lt 8 ]; then
-        log_info "WARNING: Only ${TOTAL_RAM_GB} GB RAM. Darling build may fail."
-        log_info "To skip the macOS layer, re-run with PAVITRA_SKIP_DARLING=1."
+    # The macOS (Darling) layer is opt-in: the darling hook builds it only when
+    # PAVITRA_BUILD_DARLING=1. It compiles from source, roughly doubling the disk
+    # footprint, so size the checks to what will actually run.
+    if [ "${PAVITRA_BUILD_DARLING:-0}" = "1" ]; then
+        NEED_GB=25
+        TOTAL_RAM_GB=$(awk '/MemTotal/ {printf "%d", $2/1024/1024}' /proc/meminfo)
+        [ "$TOTAL_RAM_GB" -lt 8 ] && log_info "WARNING: Only ${TOTAL_RAM_GB} GB RAM — the Darling build may fail."
+    else
+        NEED_GB=12
+        log_info "macOS (Darling) layer is OFF — set PAVITRA_BUILD_DARLING=1 to build it (~25 GB free)."
     fi
-
-    # Darling is built from source and roughly doubles the disk footprint.
-    # PAVITRA_SKIP_DARLING=1 moves its hook aside for this build (restored on exit),
-    # which lets the build fit on a smaller disk.
-    DARLING_HOOK="$SCRIPT_DIR/pavitra-build/config/hooks/darling-setup.hook.chroot"
-    if [ "${PAVITRA_SKIP_DARLING:-0}" = "1" ] && [ -f "$DARLING_HOOK" ]; then
-        log_info "PAVITRA_SKIP_DARLING=1 — building without the macOS (Darling) layer."
-        mv "$DARLING_HOOK" "$DARLING_HOOK.skip"
-        trap 'mv "$DARLING_HOOK.skip" "$DARLING_HOOK" 2>/dev/null || true' EXIT
-    fi
-    [ -f "$DARLING_HOOK" ] && NEED_GB=25 || NEED_GB=12
 
     # Enforce free space up front rather than failing an hour into the build.
     AVAIL_GB=$(df -BG --output=avail "$SCRIPT_DIR" | awk 'NR==2 {gsub(/[^0-9]/,""); print}')
     log_info "Free space: ${AVAIL_GB:-?} GB on $(df --output=target "$SCRIPT_DIR" | tail -1) (need ~${NEED_GB} GB)."
     if [ "${AVAIL_GB:-0}" -lt "$NEED_GB" ]; then
         log_error "Not enough free space: ${AVAIL_GB:-0} GB < ${NEED_GB} GB."
-        [ -f "$DARLING_HOOK" ] && log_error "Tip: re-run with PAVITRA_SKIP_DARLING=1 to skip the macOS layer (~12 GB)."
         log_error "Tip: reclaim regenerable caches (e.g. 'cargo clean', 'go clean -cache', 'npm cache clean --force')."
         exit 1
     fi

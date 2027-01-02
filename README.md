@@ -4,6 +4,7 @@
   <p><strong>Run Everything. Pure Linux.</strong></p>
 
   <p>
+    <a href="https://github.com/brighteyekid/Pavitra-OS/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-2dd4bf?style=flat-square" alt="release"></a>
     <img src="https://img.shields.io/badge/version-1.0-blue?style=flat-square" alt="version">
     <img src="https://img.shields.io/badge/base-Debian%2012%20Bookworm-red?style=flat-square" alt="base">
     <img src="https://img.shields.io/badge/license-GPL--2.0-green?style=flat-square" alt="license">
@@ -11,7 +12,7 @@
   </p>
 
   <p>
-    A custom Linux distribution that lets you run Windows, macOS, Debian, and native Linux applications — all from one machine, with zero compromise on control.
+    A custom Linux distribution that lets you run Windows, Android, Debian, and native Linux applications — all from one machine, with zero compromise on control. (macOS lands next.)
   </p>
 </div>
 
@@ -27,10 +28,29 @@ Pavitra OS is a custom live operating system built on **Debian 12 Bookworm**. It
 | **Debian** `.deb` | `gdebi` / APT | Shipped | `install-deb package.deb` |
 | **AppImage** | `binfmt` + FUSE | Shipped | `appimage-run App.AppImage` |
 | **Windows** `.exe` / `.msi` | Wine (winehq-stable) | Shipped | `run-windows-app program.exe` |
-| **macOS** `.app` / Mach-O | Darling (built from source) | Partial — CLI/Foundation workloads; no full GUI/Cocoa | `run-macos-app App.app` |
+| **macOS** `.app` / Mach-O | Darling (opt-in build from source) | **Next release** — opt-in (`PAVITRA_BUILD_DARLING=1`); CLI/Foundation subset, no full Cocoa GUI | `run-macos-app App.app` |
 | **Android** `.apk` | Waydroid (Wayland, run nested on X11) | Supported by App Runner; **not preinstalled** — run `sudo waydroid init` first | via App Runner |
 
-> Honest scope: Wine, `.deb`, AppImage and native ELF are installed and exercised by the build. Darling is compiled from source and covers a useful subset of macOS (no guarantee for closed Cocoa GUI apps). Waydroid is wired into the App Runner but is not shipped in the default image — the runner tells you exactly what to install when a `.apk` is dropped.
+> Honest scope: the **v1.0.0** image ships four layers — Wine, `.deb`, AppImage and native ELF are installed and exercised by the build. The macOS (Darling) layer is **off by default** and compiled from source only when `PAVITRA_BUILD_DARLING=1`; it covers a useful subset of macOS (no closed Cocoa GUI) and is the headline of the next release. Waydroid is wired into the App Runner but not preinstalled — the runner tells you exactly what to install when a `.apk` is dropped.
+
+## Download
+
+Grab the latest release: **[v1.0.0](https://github.com/brighteyekid/Pavitra-OS/releases/tag/v1.0.0)** — a dual-firmware (BIOS + UEFI) hybrid ISO.
+
+The ISO is ~2.7 GB, larger than GitHub's 2 GiB per-asset limit, so it ships split. Download **all** `pavitra-os-1.0-amd64.iso.part-*` files plus `SHA256SUMS` into one folder, then rejoin and verify:
+
+```bash
+cat pavitra-os-1.0-amd64.iso.part-* > pavitra-os-1.0-amd64.iso
+sha256sum -c SHA256SUMS      # → pavitra-os-1.0-amd64.iso: OK
+```
+
+Boot it in a VM, or flash it to a USB stick:
+
+```bash
+qemu-system-x86_64 -m 4096 -smp 4 -enable-kvm -cdrom pavitra-os-1.0-amd64.iso -boot d
+# or, to a USB stick (replace /dev/sdX — this erases it):
+sudo dd if=pavitra-os-1.0-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+```
 
 ## Architecture
 
@@ -100,12 +120,12 @@ sudo bash pavitra-os/setup-build-env.sh
 sudo bash pavitra-os/build-base.sh --clean
 ```
 
-That single command does everything: it bootstraps the Debian root filesystem, installs all five compatibility layers, bakes in the branding (GRUB boot theme, Plymouth splash, LightDM greeter, wallpaper, `os-release`), and assembles a **BIOS + UEFI bootable** `pavitra-os/pavitra-os-1.0-amd64.iso` with a `SHA256SUMS` beside it.
+That single command does everything: it bootstraps the Debian root filesystem, installs the compatibility layers, bakes in the branding (GRUB boot theme, Plymouth splash, LightDM greeter, wallpaper, `os-release`), and assembles a **BIOS + UEFI bootable** `pavitra-os/pavitra-os-1.0-amd64.iso` with a `SHA256SUMS` beside it.
 
-`--clean` forces a fresh bootstrap so every branding and compatibility hook re-runs (leave it off only to iterate on an existing chroot). To build without the macOS (Darling) layer on a storage-constrained host (~12 GB less):
+`--clean` forces a fresh bootstrap so every branding and compatibility hook re-runs (leave it off only to iterate on an existing chroot). The macOS (Darling) layer is **off by default** — it builds from source and roughly doubles the disk footprint. To preview the next-release macOS layer, opt in (needs ~25 GB free):
 
 ```bash
-sudo PAVITRA_SKIP_DARLING=1 bash pavitra-os/build-base.sh --clean
+sudo PAVITRA_BUILD_DARLING=1 bash pavitra-os/build-base.sh --clean
 ```
 
 ### 3. Verify the image
@@ -224,7 +244,7 @@ Pavitra-OS/
 - **Compression:** xz (squashfs)
 - **Build Tool:** live-build (Debian)
 - **Wine Version:** 9.x (winehq-stable)
-- **Darling:** Built from source (macOS/Darwin API layer)
+- **Darling (macOS):** opt-in, built from source — `PAVITRA_BUILD_DARLING=1` (next release)
 
 ---
 
